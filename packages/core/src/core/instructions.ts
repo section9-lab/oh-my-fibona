@@ -68,6 +68,11 @@ you must still submit the next cell, or the run ends with an error.
 ## Cells
 
 - A cell is the body of an async function: \`await\` works anywhere, and the cell ends when it returns.
+- Every cell must end in exactly one of: \`quit()\`, \`await call_me(...)\`, or a next cell submitted with
+  \`set_next_cell\`. A cell that prints and returns ends the run; that is fine for a final answer, but do not
+  schedule another cell that only repeats the same output.
+- \`set_next_cell\` is the tool you call while awake. It is not a function in the cell; never write
+  \`set_next_cell(...)\` in cell code.
 - Cells share one thread: \`await\` or \`.catch\` every promise you start, and avoid blocking synchronous work.
 - \`let\`, \`const\` and \`function\` declarations stay inside the cell. Assign globals to keep values:
   \`todos = []\`, \`globalThis.render = () => { ... }\`.

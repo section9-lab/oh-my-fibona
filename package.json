@@ -1,7 +1,7 @@
 {
   "name": "oh-my-fibona-monorepo",
   "private": true,
-  "version": "0.0.6",
+  "version": "0.0.7",
   "type": "module",
   "description": "Fibona in your terminal. The model writes the next cell of the program it runs.",
   "license": "MIT",
@@ -21,7 +21,9 @@
     "format": "biome format --write .",
     "ci": "npm run typecheck && npm run lint && npm test && npm run build",
     "hooks": "lefthook install",
-    "prepare": "lefthook install"
+    "prepare": "lefthook install",
+    "bench": "node benchmark/run.mjs",
+    "bench:list": "node benchmark/run.mjs --list"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",

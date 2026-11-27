@@ -5,7 +5,7 @@ import fibona from './eslint-rules/index.mjs'
 
 export default tseslint.config(
   {
-    ignores: ['**/dist/**', '**/release/**', '**/node_modules/**', '**/.fibona/**'],
+    ignores: ['**/dist/**', '**/release/**', '**/node_modules/**', '**/.fibona/**', 'benchmark/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,

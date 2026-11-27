@@ -87,18 +87,22 @@ describe('Mind + Agent', () => {
     expect(errors[1]).toContain('broken')
   })
 
-  test('a cell that never submits ends with an error and is repaired', async () => {
-    const { mind } = harness([
-      submit(`print('no submit')`, 'forget'),
-      say('scheduled'),
-      submit(`print('ok')\nquit()`, 'recover'),
-      say('ok'),
-    ])
+  test('a silent cell without a next cell ends the run without repairing', async () => {
+    const { mind } = harness([submit(`const value = 1`, 'forget'), say('scheduled')])
     const env = new SessionEnv({ stdout: () => {}, stderr: () => {} })
     const agent = new Agent(mind)
+    const summaries: string[] = []
     const errors: string[] = []
-    await agent.run(`await call_me('go')`, { env, onResult: (_n, result) => errors.push(result.error ?? '') })
-    expect(errors[1]).toContain('without choosing a next cell')
+    const events: Array<{ type: string; reason?: string }> = []
+    await agent.run(`await call_me('go')`, {
+      env,
+      onCell: (_n, summary) => summaries.push(summary),
+      onResult: (_n, result) => errors.push(result.error ?? ''),
+      onEvent: (event) => events.push(event),
+    })
+    expect(summaries).toEqual(['Run the bootstrap cell.', 'forget'])
+    expect(errors[1]).toBe('')
+    expect(events).toContainEqual({ type: 'run_end', reason: 'incomplete' })
   })
 
   test('exposes tools as plain functions', async () => {
@@ -139,5 +143,39 @@ describe('stop', () => {
     await run
     expect(outputs).toContain('resumed\n')
     expect(outputs).toContain('ok\n')
+  })
+})
+
+describe('final answer', () => {
+  test('a cell that prints and submits nothing ends the run without repairing', async () => {
+    const { mind } = harness([submit(`print('final')`, 'final answer'), say('scheduled')])
+    const env = new SessionEnv({ stdout: () => {}, stderr: () => {} })
+    const agent = new Agent(mind)
+    const summaries: string[] = []
+    const outputs: string[] = []
+    const events: Array<{ type: string; reason?: string }> = []
+    await agent.run(`await call_me('go')`, {
+      env,
+      onCell: (_n, summary) => summaries.push(summary),
+      onResult: (_n, result) => outputs.push(result.output),
+      onEvent: (event) => events.push(event),
+    })
+    expect(summaries).toEqual(['Run the bootstrap cell.', 'final answer'])
+    expect(outputs).toEqual(['', 'final\n'])
+    expect(events).toContainEqual({ type: 'run_end', reason: 'done' })
+  })
+
+  test('set_next_cell is not callable from cell code', async () => {
+    const { mind } = harness([
+      submit(`set_next_cell('x', 'y')`, 'bad call'),
+      say('scheduled'),
+      submit(`print('fixed')\nquit()`, 'repair'),
+      say('ok'),
+    ])
+    const env = new SessionEnv({ stdout: () => {}, stderr: () => {} })
+    const agent = new Agent(mind)
+    const errors: string[] = []
+    await agent.run(`await call_me('go')`, { env, onResult: (_n, result) => errors.push(result.error ?? '') })
+    expect(errors[1]).toContain('not a function in a cell')
   })
 })

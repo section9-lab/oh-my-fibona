@@ -3,8 +3,8 @@
  * Pack both workspace packages and write the release assets.
  *
  * Usage:
- *   node scripts/release.mjs v0.0.6        # local dry run
- *   GITHUB_REF_NAME=v0.0.6 node scripts/release.mjs
+ *   node scripts/release.mjs v0.0.7        # local dry run
+ *   GITHUB_REF_NAME=v0.0.7 node scripts/release.mjs
  *
  * Output in release/:
  *   oh-my-fibona-<version>.tgz        the CLI (core is bundled in)
@@ -34,7 +34,7 @@ function readPackage(path) {
   return JSON.parse(readFileSync(join(root, path), 'utf8'))
 }
 
-if (!tag) fail('pass a tag, e.g. node scripts/release.mjs v0.0.6')
+if (!tag) fail('pass a tag, e.g. node scripts/release.mjs v0.0.7')
 if (!/^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(tag)) fail(`tag ${tag} is not v<major>.<minor>.<patch>`)
 
 const version = tag.slice(1)

@@ -439,6 +439,12 @@ export class FibonaApp {
             this.activeCell?.appendOutput(event.text)
             this.ui.requestRender()
           }
+          if (event.type === 'run_end' && event.reason === 'incomplete') {
+            this.appendNotice(
+              'The model stopped without printing or scheduling another cell. Send a message to continue.',
+              'info',
+            )
+          }
         },
         onCell: (number, summary, code) => {
           const card = new CellView(this.theme, number, summary, code, isInfrastructure(number, summary))

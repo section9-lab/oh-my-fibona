@@ -75,13 +75,15 @@ export type RunEvent =
   | { type: 'cell_start'; number: number; summary: string; code: string }
   | { type: 'cell_output'; number: number; text: string }
   | { type: 'cell_end'; number: number; result: CellResult }
-  | { type: 'run_end'; reason: 'quit' | 'error' | 'signal' }
+  | { type: 'run_end'; reason: 'quit' | 'done' | 'incomplete' | 'error' | 'signal' }
   | { type: 'run_error'; error: string }
 
 export class Agent {
   static readonly REPAIR = `
 The previous cell failed (its error is in history).
 If needed, inspect session variables via Object.keys(globalThis) and history to recover the task and progress.
+\`set_next_cell\` is the tool you call while awake; it is not a function inside a cell code.
+Every cell must end with quit(), call_me(), or a next cell submitted with set_next_cell.
 Repair the failure and continue the program.
 `.trim()
 
@@ -162,6 +164,13 @@ Repair the failure and continue the program.
           throw error
         },
         history: [...memory.snapshot(), current],
+        // The tool is for the model while it is awake, not a function in cell code.
+        set_next_cell: () => {
+          throw new Error(
+            'set_next_cell is a tool you call while awake, not a function in a cell. ' +
+              'Submit the next cell through call_me.',
+          )
+        },
         ...this.tools,
       })
 
@@ -184,9 +193,6 @@ Repair the failure and continue the program.
         result.quit = true
         result.error = null
       }
-      if (!result.quit && result.error === null && slot.code === null) {
-        result.error = 'The cell finished without choosing a next cell via set_next_cell.'
-      }
       current.output = result.output
       current.error = result.error
       current.status = result.error !== null ? 'error' : 'completed'
@@ -203,7 +209,12 @@ Repair the failure and continue the program.
       if (result.error === null) {
         failures = 0
         const nextCode = slot.code
-        if (nextCode === null) throw new Error('internal: a successful cell did not submit the next cell')
+        if (nextCode === null) {
+          // A missing next cell is a stop condition, not a protocol failure to repair.
+          // Repairing it turns a greeting into a five-cell loop.
+          emit?.({ type: 'run_end', reason: result.output.trim() ? 'done' : 'incomplete' })
+          return
+        }
         code = nextCode
         summary = slot.summary ?? ''
         continue
