@@ -40,7 +40,7 @@ bun add -g https://github.com/section9-lab/oh-my-fibona/releases/latest/download
 To pin a version, use the versioned asset instead:
 
 ```bash
-npm install -g https://github.com/section9-lab/oh-my-fibona/releases/download/v0.0.5/oh-my-fibona-0.0.5.tgz
+npm install -g https://github.com/section9-lab/oh-my-fibona/releases/download/v0.0.6/oh-my-fibona-0.0.6.tgz
 ```
 
 The CLI tarball bundles the Fibona core; only `pi-ai` and `pi-tui` come from npm.
@@ -134,8 +134,8 @@ Slash commands:
 Keys:
 
 - **Enter** submit, **Alt+Enter** newline
-- **Ctrl+C** stop the running cell; the next wake asks you for a message
-- **Ctrl+D** exit (empty editor)
+- **Ctrl+C** stop the running cell; the next wake asks you for a message. Press it twice to exit.
+- **Ctrl+D** exit (empty editor), even while a cell is running or waiting for input
 - **Ctrl+O** expand or collapse cells
 
 ## What a cell can do
@@ -271,14 +271,14 @@ never needs an edit per release.
 2. Commit, then tag and push:
 
 ```bash
-git tag v0.0.5
-git push origin v0.0.5
+git tag v0.0.6
+git push origin v0.0.6
 ```
 
 Dry-run the packing locally (no upload):
 
 ```bash
-node scripts/release.mjs v0.0.5   # writes release/
+node scripts/release.mjs v0.0.6   # writes release/
 ```
 
 The tag must match both package versions; the script stops otherwise.

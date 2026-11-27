@@ -155,7 +155,8 @@ export class FibonaApp {
         return { consume: true }
       }
       if (matchesKey(data, 'ctrl+d')) {
-        if (this.editor.getText().length === 0 && !this.running) {
+        // Exit from any state (running, waiting for input, idle) when the editor is empty.
+        if (this.editor.getText().length === 0) {
           this.dispose('ctrl+d')
           return { consume: true }
         }
@@ -306,8 +307,19 @@ export class FibonaApp {
       this.ui.setFocus(this.editor)
       return
     }
+
+    // A second Ctrl+C within 1.5s exits from any state. This must be checked
+    // before the "waiting for input" branch, otherwise a cell blocked in
+    // input() would trap the user forever.
+    const now = Date.now()
+    if (now - this.lastCtrlC < 1500) {
+      this.dispose('ctrl+c')
+      return
+    }
+    this.lastCtrlC = now
+
     if (this.pendingInput) {
-      this.appendNotice('Type a message to continue, or Ctrl+D to exit.', 'info')
+      this.appendNotice('Waiting for your message. Ctrl+C again or Ctrl+D to exit.', 'warn')
       return
     }
     if (this.running) {
@@ -316,7 +328,7 @@ export class FibonaApp {
       } catch {
         // Stopping must not break input handling.
       }
-      this.appendNotice('Stopped. Type a message to continue.', 'warn')
+      this.appendNotice('Stopped. Type a message to continue, or press Ctrl+C again to exit.', 'warn')
       this.renderStatus()
       return
     }
@@ -325,13 +337,7 @@ export class FibonaApp {
       this.ui.requestRender()
       return
     }
-    const now = Date.now()
-    if (now - this.lastCtrlC < 1500) {
-      this.dispose('ctrl+c')
-      return
-    }
-    this.lastCtrlC = now
-    this.appendNotice('Press Ctrl+C again to exit, or Ctrl+D.', 'warn')
+    this.appendNotice('Press Ctrl+C again to exit, or Ctrl+D with an empty editor.', 'warn')
   }
 
   private toggleVerbose(): void {
@@ -696,10 +702,12 @@ export class FibonaApp {
 
     if (this.busyLabel) {
       const spin = t.fg('#e8b06a', SPINNER[this.frame] ?? '·')
-      const elapsed = this.startedAt ? ` ${((Date.now() - this.startedAt) / 1000).toFixed(1)}s` : ''
+      const waiting = Boolean(this.pendingInput)
+      const elapsed = !waiting && this.startedAt ? ` ${((Date.now() - this.startedAt) / 1000).toFixed(1)}s` : ''
       const extra = this.thinkingChars ? ` · ${this.thinkingChars} thinking chars` : ''
       const preview = this.preview ? ` · ${truncateToWidth(this.preview.replace(/\s+/g, ' ').trim(), 80)}` : ''
-      this.activity.setText(`${spin} ${t.dim(this.busyLabel)}${t.dim(elapsed + extra)}${t.dim(preview)}`)
+      const hint = waiting ? t.dim(' · Ctrl+D to exit') : ''
+      this.activity.setText(`${spin} ${t.dim(this.busyLabel)}${t.dim(elapsed + extra)}${t.dim(preview)}${hint}`)
     } else {
       this.activity.setText(t.dim('ready · /help'))
     }
