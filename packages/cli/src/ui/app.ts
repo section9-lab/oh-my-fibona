@@ -7,9 +7,10 @@
  */
 
 import type { Api, Model } from '@earendil-works/pi-ai'
-import type { OverlayHandle, SelectItem } from '@earendil-works/pi-tui'
+import type { OverlayHandle, SelectItem, SlashCommand } from '@earendil-works/pi-tui'
 import {
   Box,
+  CombinedAutocompleteProvider,
   Container,
   Editor,
   Input,
@@ -28,6 +29,7 @@ import { loadConfig, saveConfig } from '../config.js'
 import type { Catalog } from '../models.js'
 import { groupByProvider, modelLabel, modelName } from '../models.js'
 import { readProjectBootstrap, SessionStore } from '../session/store.js'
+import { AtFileAutocomplete, findExecutable } from './completion.js'
 import { CellView, NoticeView, UserView } from './components.js'
 import type { Theme } from './theme.js'
 import { createTheme, detectColor, detectMode } from './theme.js'
@@ -111,6 +113,10 @@ export class FibonaApp {
     this.editor.onSubmit = (text) => {
       void this.submit(text)
     }
+    const fd = findExecutable('fd') ?? findExecutable('fdfind')
+    const combined = new CombinedAutocompleteProvider(this.autocompleteCommands(), this.cwd, fd ?? null)
+    // pi's provider needs `fd` for `@` paths; fall back to our own walker when it is absent.
+    this.editor.setAutocompleteProvider(fd ? combined : new AtFileAutocomplete(this.cwd, combined))
 
     this.ui.addChild(this.transcript)
     this.ui.addChild(this.status)
@@ -177,8 +183,46 @@ export class FibonaApp {
     this.appendText(`${title}  ${this.theme.dim('the model writes the next cell of the program it runs')}`, 1)
     this.appendNotice(`model ${modelLabel(this.model)} · reasoning ${this.reasoning} · ${this.cwd}`, 'info')
     if (readProjectBootstrap(this.cwd)) this.appendNotice('.fibona/bootstrap.js loaded for this project', 'info')
-    this.appendNotice('Ctrl+C stop · Ctrl+D exit · Ctrl+O expand cells · /help commands', 'info')
+    this.appendNotice('Ctrl+C stop · Ctrl+D exit · Ctrl+O expand cells · / commands · @ files', 'info')
     this.appendBlank()
+  }
+
+  private autocompleteCommands(): SlashCommand[] {
+    return [
+      { name: 'help', description: 'Show commands and keys' },
+      {
+        name: 'model',
+        description: 'Choose a model',
+        argumentHint: '[provider/model]',
+        getArgumentCompletions: (prefix) => {
+          const query = prefix.trim().toLowerCase()
+          return this.available
+            .filter((model) => modelLabel(model).toLowerCase().includes(query))
+            .slice(0, 50)
+            .map((model) => ({
+              value: modelLabel(model),
+              label: modelLabel(model),
+              description: modelName(model),
+            }))
+        },
+      },
+      { name: 'models', description: 'List available models' },
+      {
+        name: 'reasoning',
+        description: 'Set the thinking level',
+        argumentHint: REASONING_LEVELS.join('|'),
+        getArgumentCompletions: (prefix) =>
+          REASONING_LEVELS.filter((level) => level.startsWith(prefix.trim())).map((level) => ({
+            value: level,
+            label: level,
+          })),
+      },
+      { name: 'verbose', description: 'Expand or collapse cell cards' },
+      { name: 'cost', description: 'Tokens and cost this session' },
+      { name: 'clear', description: 'Clear the transcript' },
+      { name: 'new', description: 'Start a new session file' },
+      { name: 'quit', description: 'Exit' },
+    ]
   }
 
   // ---------------------------------------------------------------- input
@@ -426,6 +470,8 @@ export class FibonaApp {
             '  /clear                   clear the transcript',
             '  /new                     start a new session file',
             '  /quit                    exit',
+            '',
+            'Type / for commands, @ for files. Tab or Enter completes.',
             '',
             'Task input goes to the agent; it decides the cells.',
           ].join('\n'),

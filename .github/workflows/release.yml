@@ -53,9 +53,9 @@ jobs:
           name: ${{ github.ref_name }}
           body_path: release/RELEASE_NOTES.md
           files: |
-            release/oh-my-fibona-*.tgz
-            release/oh-my-fibona-core-*.tgz
+            release/*.tgz
             release/SHA256SUMS
           fail_on_unmatched_files: true
           draft: false
-          prerelease: false
+          # A prerelease must not become /releases/latest.
+          prerelease: ${{ contains(github.ref_name, '-') }}

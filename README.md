@@ -27,13 +27,20 @@ you ──▶ cell runs ──▶ await call_me(...) ──▶ model submits nex
 Requires **Node >= 22.19** or **Bun >= 1.2**.
 
 Packages are published as **GitHub Release assets**, not to the npm registry.
-Install straight from the release URL (replace `v0.0.1` with the tag you want):
+`/releases/latest/download/` always points at the newest release, so this command
+does not change when a new version ships:
 
 ```bash
-npm install -g https://github.com/section9-lab/oh-my-fibona/releases/download/v0.0.1/oh-my-fibona-0.0.1.tgz
+npm install -g https://github.com/section9-lab/oh-my-fibona/releases/latest/download/oh-my-fibona.tgz
 
 # or
-bun add -g https://github.com/section9-lab/oh-my-fibona/releases/download/v0.0.1/oh-my-fibona-0.0.1.tgz
+bun add -g https://github.com/section9-lab/oh-my-fibona/releases/latest/download/oh-my-fibona.tgz
+```
+
+To pin a version, use the versioned asset instead:
+
+```bash
+npm install -g https://github.com/section9-lab/oh-my-fibona/releases/download/v0.0.2/oh-my-fibona-0.0.2.tgz
 ```
 
 The CLI tarball bundles the Fibona core; only `pi-ai` and `pi-tui` come from npm.
@@ -41,7 +48,7 @@ The CLI tarball bundles the Fibona core; only `pi-ai` and `pi-tui` come from npm
 The library is a separate asset:
 
 ```bash
-npm install https://github.com/section9-lab/oh-my-fibona/releases/download/v0.0.1/oh-my-fibona-core-0.0.1.tgz
+npm install https://github.com/section9-lab/oh-my-fibona/releases/latest/download/oh-my-fibona-core.tgz
 ```
 
 From source:
@@ -65,6 +72,18 @@ Or give it a task directly:
 fibona "fix the failing test in src/parser.test.ts"
 fibona -p "summarize README.md into notes.md"   # headless, no TUI
 ```
+
+## Upgrade
+
+```bash
+fibona update           # check the latest release and reinstall with the same manager
+fibona update --check   # only report
+fibona update --manager npm   # override detection (npm | bun)
+```
+
+It asks the GitHub API for the newest tag, then reruns `npm install -g` or
+`bun add -g` against the stable asset URL. A linked development checkout is left
+alone; update the repository instead.
 
 ## Auth
 
@@ -90,7 +109,15 @@ OAuth refreshes are written to `~/.fibona/auth.json`; pi's file is never modifie
 
 ## Use
 
-Type a task. The agent decides the cells. Slash commands:
+Type a task. The agent decides the cells.
+
+Input helps, like pi's TUI:
+
+- **/** opens slash-command completion; **@** completes file paths.
+- **Tab** or **Enter** accepts a completion, **Esc** closes it.
+- **Up / Down** walks prompt history when the editor is empty.
+
+Slash commands:
 
 - `/help` — commands and keys
 - `/model [provider/model]` — picker, or select directly
@@ -232,18 +259,22 @@ The workflow `.github/workflows/release.yml` runs on every `v*` tag. It typechec
 tests, builds, packs both packages, writes `SHA256SUMS` and install notes, then uploads
 them to a GitHub Release. There is no npm publish step.
 
+The script uploads both versioned assets and stable aliases
+(`oh-my-fibona.tgz`, `oh-my-fibona-core.tgz`). README uses the aliases, so it
+never needs an edit per release.
+
 1. Bump `version` in **both** `packages/core/package.json` and `packages/cli/package.json`.
 2. Commit, then tag and push:
 
 ```bash
-git tag v0.0.1
-git push origin v0.0.1
+git tag v0.0.2
+git push origin v0.0.2
 ```
 
 Dry-run the packing locally (no upload):
 
 ```bash
-node scripts/release.mjs v0.0.1   # writes release/
+node scripts/release.mjs v0.0.2   # writes release/
 ```
 
 The tag must match both package versions; the script stops otherwise.

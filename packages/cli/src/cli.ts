@@ -21,6 +21,8 @@ import {
 } from './models.js'
 import { readProjectBootstrap, SessionStore } from './session/store.js'
 import { FibonaApp } from './ui/app.js'
+import type { PackageManager } from './update.js'
+import { runUpdate } from './update.js'
 
 const REASONING_LEVELS: ReasoningEffort[] = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']
 
@@ -40,6 +42,7 @@ Usage
   fibona [options] [task...]
   fibona models
   fibona auth
+  fibona update [--check] [--manager npm|bun]
 
 Options
   -p, --print              run once, print cell output, no TUI
@@ -48,6 +51,9 @@ Options
       --lowest <level>     minimum reasoning level (default: none)
       --max-failures <n>   consecutive failed cells before stopping (default: 5)
       --verbose            show cell code and output in full
+      --check              with update: report the latest version, do not install
+      --manager <name>     with update: npm or bun (default: detected)
+      --force              with update: reinstall even when already current
   -v, --version            print the version
   -h, --help               print this help
 
@@ -62,6 +68,7 @@ Examples
   fibona "fix the failing test in src/parser.test.ts"
   fibona -p "summarize README.md into notes.md"
   fibona -m anthropic/claude-sonnet-4-5
+  fibona update
 `.trim()
 
 interface Options {
@@ -72,7 +79,10 @@ interface Options {
   maxFailures?: number
   verbose: boolean
   task?: string
-  command?: 'models' | 'auth' | 'help' | 'version'
+  command?: 'models' | 'auth' | 'update' | 'help' | 'version'
+  check?: boolean
+  force?: boolean
+  manager?: PackageManager
 }
 
 function parseArgs(argv: string[]): Options {
@@ -92,7 +102,7 @@ function parseArgs(argv: string[]): Options {
       break
     }
     if (!arg.startsWith('-')) {
-      if (task.length === 0 && (arg === 'models' || arg === 'auth')) {
+      if (task.length === 0 && (arg === 'models' || arg === 'auth' || arg === 'update')) {
         options.command = arg
         continue
       }
@@ -125,6 +135,18 @@ function parseArgs(argv: string[]): Options {
       case '--verbose':
         options.verbose = true
         break
+      case '--check':
+        options.check = true
+        break
+      case '--force':
+        options.force = true
+        break
+      case '--manager': {
+        const manager = value()
+        if (manager !== 'npm' && manager !== 'bun') fail('--manager must be npm or bun')
+        options.manager = manager
+        break
+      }
       case '-v':
       case '--version':
         options.command = 'version'
@@ -200,6 +222,15 @@ async function main(): Promise<void> {
   if (options.command === 'version') {
     process.stdout.write(`${version()}\n`)
     return
+  }
+  if (options.command === 'update') {
+    const code = await runUpdate({
+      currentVersion: version(),
+      check: options.check,
+      force: options.force,
+      manager: options.manager,
+    })
+    process.exit(code)
   }
 
   const config = loadConfig()

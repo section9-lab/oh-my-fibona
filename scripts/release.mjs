@@ -3,19 +3,21 @@
  * Pack both workspace packages and write the release assets.
  *
  * Usage:
- *   node scripts/release.mjs v0.0.1        # local dry run
- *   GITHUB_REF_NAME=v0.0.1 node scripts/release.mjs
+ *   node scripts/release.mjs v0.0.2        # local dry run
+ *   GITHUB_REF_NAME=v0.0.2 node scripts/release.mjs
  *
  * Output in release/:
  *   oh-my-fibona-<version>.tgz        the CLI (core is bundled in)
  *   oh-my-fibona-core-<version>.tgz   the library
+ *   oh-my-fibona.tgz                  same CLI, stable name for /releases/latest
+ *   oh-my-fibona-core.tgz             same library, stable name
  *   SHA256SUMS
  *   RELEASE_NOTES.md
  */
 
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -32,7 +34,7 @@ function readPackage(path) {
   return JSON.parse(readFileSync(join(root, path), 'utf8'))
 }
 
-if (!tag) fail('pass a tag, e.g. node scripts/release.mjs v0.0.1')
+if (!tag) fail('pass a tag, e.g. node scripts/release.mjs v0.0.2')
 if (!/^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(tag)) fail(`tag ${tag} is not v<major>.<minor>.<patch>`)
 
 const version = tag.slice(1)
@@ -71,13 +73,22 @@ execFileSync('npm', ['pack', '-w', 'oh-my-fibona', '--pack-destination', out], {
   stdio: 'inherit',
 })
 
+const versioned = [`oh-my-fibona-${version}.tgz`, `oh-my-fibona-core-${version}.tgz`]
+const packed = readdirSync(out)
+  .filter((file) => file.endsWith('.tgz'))
+  .sort()
+for (const file of versioned) {
+  if (!packed.includes(file)) fail(`expected ${file}; got ${packed.join(', ') || 'nothing'}`)
+}
+
+// Stable names so `/releases/latest/download/<name>` always works without
+// changing README install instructions on every release.
+copyFileSync(join(out, `oh-my-fibona-${version}.tgz`), join(out, 'oh-my-fibona.tgz'))
+copyFileSync(join(out, `oh-my-fibona-core-${version}.tgz`), join(out, 'oh-my-fibona-core.tgz'))
+
 const tarballs = readdirSync(out)
   .filter((file) => file.endsWith('.tgz'))
   .sort()
-const expected = [`oh-my-fibona-${version}.tgz`, `oh-my-fibona-core-${version}.tgz`]
-for (const file of expected) {
-  if (!tarballs.includes(file)) fail(`expected ${file}; got ${tarballs.join(', ') || 'nothing'}`)
-}
 
 const sha256 = (file) =>
   createHash('sha256')
@@ -86,6 +97,7 @@ const sha256 = (file) =>
 writeFileSync(join(out, 'SHA256SUMS'), `${tarballs.map((file) => `${sha256(file)}  ${file}`).join('\n')}\n`)
 
 const base = `https://github.com/${repo}/releases/download/${tag}`
+const latest = `https://github.com/${repo}/releases/latest/download`
 const notes = `# oh-my-fibona ${tag}
 
 Fibona in your terminal: the model writes the next cell of the program it runs.
@@ -96,18 +108,31 @@ Built on \`@earendil-works/pi-tui\` and \`@earendil-works/pi-ai\`.
 Requires Node >= 22.19 or Bun >= 1.2.
 
 \`\`\`bash
-npm install -g ${base}/oh-my-fibona-${version}.tgz
+npm install -g ${latest}/oh-my-fibona.tgz
 # or
-bun add -g ${base}/oh-my-fibona-${version}.tgz
+bun add -g ${latest}/oh-my-fibona.tgz
+\`\`\`
+
+Pin a version when you need to:
+
+\`\`\`bash
+npm install -g ${base}/oh-my-fibona-${version}.tgz
 \`\`\`
 
 The CLI tarball bundles the Fibona core. It installs only \`pi-ai\` and \`pi-tui\`
 from the public npm registry.
 
+Upgrade later with:
+
+\`\`\`bash
+fibona update
+\`\`\`
+
 ## Install the library
 
 \`\`\`bash
-npm install ${base}/oh-my-fibona-core-${version}.tgz
+npm install ${latest}/oh-my-fibona-core.tgz
+# pinned: ${base}/oh-my-fibona-core-${version}.tgz
 \`\`\`
 
 \`\`\`ts
