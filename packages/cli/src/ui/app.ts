@@ -29,6 +29,8 @@ import { loadConfig, saveConfig } from '../config.js'
 import type { Catalog } from '../models.js'
 import { groupByProvider, modelLabel, modelName } from '../models.js'
 import { readProjectBootstrap, SessionStore } from '../session/store.js'
+import { cachedLatestRelease, compareVersions } from '../update.js'
+import { LogoView } from './banner.js'
 import { AtFileAutocomplete, findExecutable } from './completion.js'
 import { CellView, NoticeView, UserView } from './components.js'
 import type { Theme } from './theme.js'
@@ -93,6 +95,7 @@ export class FibonaApp {
   private usage = { input: 0, output: 0, cost: 0 }
   private lastCtrlC = 0
   private picker: { input: Input; list: SelectList; handle: OverlayHandle } | undefined
+  private updateLine: Text | undefined
 
   constructor(options: AppOptions) {
     this.cwd = options.cwd
@@ -175,16 +178,38 @@ export class FibonaApp {
     this.terminal.setTitle(`fibona · ${modelLabel(this.model)}`)
     this.welcome()
     this.renderStatus()
+    void this.refreshUpdate()
     if (task?.trim()) await this.submit(task.trim())
   }
 
   private welcome(): void {
-    const title = this.theme.bold(this.theme.fg('#e8b06a', 'fibona')) + this.theme.dim(` ${this.version}`)
-    this.appendText(`${title}  ${this.theme.dim('the model writes the next cell of the program it runs')}`, 1)
-    this.appendNotice(`model ${modelLabel(this.model)} · reasoning ${this.reasoning} · ${this.cwd}`, 'info')
+    this.transcript.addChild(new LogoView(this.theme))
+    this.appendText(
+      `${this.theme.dim(`v${this.version}`)}  ${this.theme.dim('the model writes the next cell of the program it runs')}`,
+      1,
+    )
+    this.appendNotice(`model ${modelLabel(this.model)} · reasoning ${this.reasoning}`, 'info')
+    this.updateLine = new Text(this.theme.dim('checking for updates…'), 1, 0)
+    this.transcript.addChild(this.updateLine)
+    this.appendNotice(this.cwd, 'info')
     if (readProjectBootstrap(this.cwd)) this.appendNotice('.fibona/bootstrap.js loaded for this project', 'info')
     this.appendNotice('Ctrl+C stop · Ctrl+D exit · Ctrl+O expand cells · / commands · @ files', 'info')
     this.appendBlank()
+  }
+
+  private async refreshUpdate(): Promise<void> {
+    const latest = await cachedLatestRelease()
+    if (this.exiting || !this.updateLine) return
+    if (!latest) {
+      this.updateLine.setText(this.theme.dim('update check unavailable'))
+    } else if (compareVersions(this.version, latest.version) < 0) {
+      this.updateLine.setText(
+        `${this.theme.fg('#e0c07a', `↑ ${latest.version} available`)} ${this.theme.dim('· run')} ${this.theme.bold('fibona update')}`,
+      )
+    } else {
+      this.updateLine.setText(this.theme.dim(`up to date · v${this.version}`))
+    }
+    this.ui.requestRender()
   }
 
   private autocompleteCommands(): SlashCommand[] {

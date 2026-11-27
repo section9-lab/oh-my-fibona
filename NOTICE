@@ -11,6 +11,8 @@ Fibona Agent
   semantics) in packages/core is a port of fibona-agent's JavaScript core
   (js/src/agent.ts, js/src/env.ts, js/src/bootstrap.ts, js/src/utils.ts),
   adapted to run on pi-ai and to isolate each session's globals.
+  The startup banner's spiral mark and FIBONA wordmark are a terminal trace of
+  fibona-agent's assets/fibona-header.png.
 
 pi
   https://github.com/earendil-works/pi

@@ -1,6 +1,6 @@
 {
   "name": "@oh-my-fibona/core",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "The Fibona cell loop on pi-ai: the model writes the next cell of the program it runs.",
   "license": "MIT",
   "type": "module",

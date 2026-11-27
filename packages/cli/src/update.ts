@@ -11,8 +11,9 @@
  */
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, realpathSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { fibonaHome } from './config.js'
 
 export const REPO = 'section9-lab/oh-my-fibona'
 export const LATEST_ASSET = `https://github.com/${REPO}/releases/latest/download/oh-my-fibona.tgz`
@@ -94,6 +95,43 @@ export async function fetchLatestRelease(fetchImpl: typeof fetch = fetch): Promi
   const data = (await response.json()) as { tag_name?: unknown }
   if (typeof data.tag_name !== 'string' || !data.tag_name) throw new Error('latest release has no tag_name')
   return { version: data.tag_name.replace(/^v/, ''), url: LATEST_ASSET }
+}
+
+export interface UpdateCheckOptions {
+  ttlMs?: number
+  fetchImpl?: typeof fetch
+  now?: () => number
+}
+
+/**
+ * Latest release for the startup notice, cached for a day.
+ *
+ * Startup must stay fast and offline-friendly: a stale cache is fine, a failed
+ * fetch only means no notice. Set FIBONA_NO_UPDATE_CHECK=1 to opt out.
+ */
+export async function cachedLatestRelease(options: UpdateCheckOptions = {}): Promise<LatestRelease | undefined> {
+  if (process.env.FIBONA_NO_UPDATE_CHECK === '1') return undefined
+  const ttl = options.ttlMs ?? 24 * 60 * 60 * 1000
+  const now = options.now ?? (() => Date.now())
+  const cachePath = join(fibonaHome(), 'update-check.json')
+
+  try {
+    const cached = JSON.parse(readFileSync(cachePath, 'utf8')) as { checkedAt?: unknown; latest?: unknown }
+    if (typeof cached.checkedAt === 'number' && typeof cached.latest === 'string' && now() - cached.checkedAt < ttl) {
+      return { version: cached.latest, url: LATEST_ASSET }
+    }
+  } catch {
+    // No cache yet, or it is unreadable; fall through to the network.
+  }
+
+  try {
+    const latest = await fetchLatestRelease(options.fetchImpl)
+    mkdirSync(fibonaHome(), { recursive: true })
+    writeFileSync(cachePath, JSON.stringify({ checkedAt: now(), latest: latest.version }), { mode: 0o600 })
+    return latest
+  } catch {
+    return undefined
+  }
 }
 
 export interface UpdateOptions {

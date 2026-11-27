@@ -18,6 +18,7 @@ export interface Theme {
   dim(text: string): string
   italic(text: string): string
   underline(text: string): string
+  logo(text: string): string
   editor: EditorTheme
   select: SelectListTheme
   markdown: MarkdownTheme
@@ -36,6 +37,7 @@ const PALETTES = {
     code: '#c9d6a8',
     border: '#3a3a3a',
     selectedBg: '#2a2a2a',
+    logo: '#c2643f',
   },
   light: {
     text: '#2b2b2b',
@@ -49,6 +51,7 @@ const PALETTES = {
     code: '#3f5a2a',
     border: '#c8c8c8',
     selectedBg: '#ececec',
+    logo: '#a34a2a',
   },
 } as const
 
@@ -104,6 +107,7 @@ export function createTheme(mode: 'dark' | 'light' = 'dark', color = true): Them
     dim: (text) => fg(palette.dim, text),
     italic: wrap('\x1b[3m'),
     underline: wrap('\x1b[4m'),
+    logo: (text) => fg(palette.logo, text),
     editor: { borderColor: (text) => fg(palette.border, text), selectList: select },
     select,
     markdown,
