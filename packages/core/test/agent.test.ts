@@ -156,22 +156,3 @@ describe('stop', () => {
     expect(outputs).toContain('ok\n')
   })
 })
-
-describe('repair budget', () => {
-  test('stops an alternating error/repair loop', async () => {
-    const { mind } = harness(
-      Array.from({ length: 12 }, (_, index) =>
-        index % 2 === 0 ? submit(`print('again')`, `cell ${index}`) : say('ok'),
-      ),
-    )
-    const env = new SessionEnv({ stdout: () => {}, stderr: () => {} })
-    const agent = new Agent(mind, { maxRepairs: 2 })
-    let message = ''
-    try {
-      await agent.run(`await call_me('go')`, { env })
-    } catch (error) {
-      message = String(error)
-    }
-    expect(message).toContain('repair cells')
-  })
-})

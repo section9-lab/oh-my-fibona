@@ -419,7 +419,6 @@ export class FibonaApp {
 
     const agent = new Agent(mind, {
       maxFailures: this.config.maxFailures ?? 5,
-      maxRepairs: this.config.maxRepairs ?? 5,
       log: (record) => this.session?.append({ type: 'log', ...record }),
     })
     this.agent = agent

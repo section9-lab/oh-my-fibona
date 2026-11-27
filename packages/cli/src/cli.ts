@@ -50,7 +50,6 @@ Options
   -r, --reasoning <level>  none|minimal|low|medium|high|xhigh|max
       --lowest <level>     minimum reasoning level (default: none)
       --max-failures <n>   consecutive failed cells before stopping (default: 5)
-      --max-repairs <n>    repair cells per run before stopping (default: 5)
       --verbose            show cell code and output in full
       --check              with update: report the latest version, do not install
       --manager <name>     with update: npm or bun (default: detected)
@@ -78,7 +77,6 @@ interface Options {
   reasoning?: ReasoningEffort
   lowest?: ReasoningEffort
   maxFailures?: number
-  maxRepairs?: number
   verbose: boolean
   task?: string
   command?: 'models' | 'auth' | 'update' | 'help' | 'version'
@@ -133,9 +131,6 @@ function parseArgs(argv: string[]): Options {
         break
       case '--max-failures':
         options.maxFailures = Number.parseInt(value(), 10)
-        break
-      case '--max-repairs':
-        options.maxRepairs = Number.parseInt(value(), 10)
         break
       case '--verbose':
         options.verbose = true
@@ -336,7 +331,6 @@ async function runPrint(
   })
   const agent = new Agent(mind, {
     maxFailures: options.maxFailures ?? config.maxFailures ?? 5,
-    maxRepairs: options.maxRepairs ?? config.maxRepairs ?? 5,
     log: (record) => session.append({ type: 'log', ...record }),
   })
 

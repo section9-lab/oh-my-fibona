@@ -55,8 +55,6 @@ export class Memory {
 
 export interface AgentOptions {
   maxFailures?: number
-  /** Repair cells allowed per run. Upstream resets its failure counter when a repair succeeds; this bounds the loop. */
-  maxRepairs?: number
   log?: LogSink
 }
 
@@ -87,7 +85,6 @@ Repair the failure and continue the program.
 
   readonly mind: Mind
   private readonly maxFailures: number
-  private readonly maxRepairs: number
   private readonly log: LogSink | undefined
   private controller: AbortController | undefined
   private env: SessionEnv | undefined
@@ -95,7 +92,6 @@ Repair the failure and continue the program.
   constructor(mind: Mind, options: AgentOptions = {}) {
     this.mind = mind
     this.maxFailures = options.maxFailures ?? 5
-    this.maxRepairs = options.maxRepairs ?? 5
     this.log = options.log
   }
 
@@ -132,7 +128,6 @@ Repair the failure and continue the program.
     let code = bootstrapCell
     let summary = 'Run the bootstrap cell.'
     let failures = 0
-    let repairs = 0
 
     emit?.({ type: 'run_start', bootstrap: bootstrapCell })
 
@@ -219,14 +214,6 @@ Repair the failure and continue the program.
       failures += 1
       if (failures >= this.maxFailures) {
         const message = `${this.maxFailures} cells failed in a row; last error:\n${result.error.slice(-4000)}`
-        emit?.({ type: 'run_error', error: message })
-        emit?.({ type: 'run_end', reason: 'error' })
-        throw new Error(message)
-      }
-
-      repairs += 1
-      if (repairs > this.maxRepairs) {
-        const message = `Stopped after ${this.maxRepairs} repair cells to avoid a loop.`
         emit?.({ type: 'run_error', error: message })
         emit?.({ type: 'run_end', reason: 'error' })
         throw new Error(message)

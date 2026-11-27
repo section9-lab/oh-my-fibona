@@ -186,8 +186,8 @@ v0.1 的选择是：
 
 - transport 用 pi-ai，而不是 OpenAI Responses SDK
 - 每个会话用 `Object.create(globalThis)` + `with` 的 scope，而不是间接 eval 真实全局
-- 增加了 `maxRepairs` 修复预算：上游的 `maxFailures` 只数“连续失败”，修复 cell 一旦成功就归零，
-  所以“错误 → 修复（成功）→ 再错误”的循环可以无限继续；这个预算给 host 一个硬停点
+- 不额外增加修复预算：和上游一样，只有 `maxFailures`（连续失败 5 次）。修复 cell 成功会重置计数，
+  所以“错误 → 修复（成功）→ 再错误”的交替循环不会自动停；这是上游行为。
 - TUI 的 stop / events / 自动补全 / 更新检查属于产品层
 
 ## 六、验证记录

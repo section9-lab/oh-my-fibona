@@ -1,7 +1,7 @@
 {
   "name": "oh-my-fibona-monorepo",
   "private": true,
-  "version": "0.0.8",
+  "version": "0.0.9",
   "type": "module",
   "description": "Fibona in your terminal. The model writes the next cell of the program it runs.",
   "license": "MIT",
