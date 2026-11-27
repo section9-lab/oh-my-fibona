@@ -194,46 +194,10 @@ packages/cli    oh-my-fibona         the terminal app (bin: fibona, omf)
 import { Agent, Mind, SessionEnv, INSTRUCTIONS, buildBootstrap, createTools } from '@oh-my-fibona/core'
 ```
 
-## Quality
+## Contributing
 
-- **Biome** formats and runs fast syntax-level lint rules (`biome.json`).
-- **ESLint + typescript-eslint** runs type-aware rules and the project's own rules
-  (`eslint.config.mjs`, `eslint-rules/`).
-
-```bash
-npm run lint       # biome check . && eslint .
-npm run lint:fix   # apply both fixers
-npm run format     # biome format --write .
-npm run ci         # typecheck + lint + test + build
-```
-
-## Development
-
-```bash
-npm install       # also installs git hooks
-npm test          # bun test packages
-npm run typecheck
-npm run build
-npm run dev       # run the CLI from source with Bun
-```
-
-## Releasing
-
-The workflow `.github/workflows/release.yml` runs on every `v*` tag. It typechecks,
-tests, builds, packs both packages, writes `SHA256SUMS` and install notes, then uploads
-them to a GitHub Release. There is no npm publish step.
-
-The script uploads both versioned assets and stable aliases
-(`oh-my-fibona.tgz`, `oh-my-fibona-core.tgz`). README uses the aliases, so it
-never needs an edit per release.
-
-1. Bump `version` in **both** `packages/core/package.json` and `packages/cli/package.json`.
-2. Commit, then tag and push:
-
-```bash
-git tag v0.0.9
-git push origin v0.0.9
-```
+Local development, tests, lint, code standards, versioning, tag, and release
+steps are in [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## License
 
