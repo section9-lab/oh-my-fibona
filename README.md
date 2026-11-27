@@ -164,6 +164,7 @@ fibona -m openai-codex/gpt-6-astra
 | Pi | 16/16 (100%) | 13.2s | 225.6s | 1.00x | 4 |
 | mini-swe-agent | 16/16 (100%) | 20.6s | 367.5s | 1.56x | 3 |
 | Fibona | 16/16 (100%)¹ | 1m44s | 1,876.1s | 7.9x | 21 |
+
 | Agent | Input tokens | Output tokens | Cache read | Total tokens | Total cost | Cost vs Pi | Median cost |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Pi | 69,830 | 9,222 | 139,008 | 218,060 | $0.0164 | 1.00x | $0.0010 |
