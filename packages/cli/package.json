@@ -1,6 +1,6 @@
 {
   "name": "oh-my-fibona",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "description": "Fibona in your terminal, built on pi-tui and pi-ai.",
   "license": "MIT",
   "type": "module",
@@ -30,6 +30,6 @@
     "directory": "packages/cli"
   },
   "devDependencies": {
-    "@oh-my-fibona/core": "0.0.7"
+    "@oh-my-fibona/core": "0.0.8"
   }
 }

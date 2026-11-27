@@ -5,7 +5,7 @@
  *
  *   const env = new SessionEnv({ stdout, stderr, readInput })
  *   const mind = new Mind({ models, model, instructions: INSTRUCTIONS })
- *   const agent = new Agent(mind, { tools, log })
+ *   const agent = new Agent(mind, { log })
  *   await agent.run(buildBootstrap(projectCode), { env, observer })
  *
  * `env` and the model client are injected, so the core runs in a terminal app,
@@ -22,5 +22,3 @@ export type { CompatResponse, MindOptions, ReasoningEffort, WakeHost } from './c
 export { assistantText, Mind, REASONING_EFFORTS, reasoningEffortFor, SET_NEXT_CELL } from './core/mind.js'
 export type { CellRecord, CellResult, Logger, LogSink, ModelObserver, Signal, Submit } from './core/types.js'
 export { formatError, formatValue, isFatalModelError, runLogger, uuid } from './core/utils.js'
-export type { BashResult, ListEntry, ToolOptions } from './tools/index.js'
-export { createTools } from './tools/index.js'

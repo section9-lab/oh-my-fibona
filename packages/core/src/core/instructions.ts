@@ -1,10 +1,10 @@
 /**
  * The agent's fixed instructions and its default bootstrap cell.
  *
- * Ported from Fibona's `js/src/agent.ts` and `js/src/bootstrap.ts` (MIT,
- * https://github.com/FibonaAI/fibona-agent), with the terminal host's tools
- * described and the working directory spelled out. The semantics are Fibona's:
- * the model writes the next cell, and the cell decides when to wake it.
+ * Ported verbatim from Fibona's `js/src/agent.ts` and `js/src/bootstrap.ts`
+ * (MIT, https://github.com/FibonaAI/fibona-agent). The only wording changes are
+ * transport notes: pi-ai owns thinking replay, and `call_llm_api` returns one
+ * response instead of an OpenAI event stream.
  */
 
 export const INSTRUCTIONS = `
@@ -38,67 +38,65 @@ your memory.
 
 ## call_me
 
-\`await call_me(input, params)\` wakes you and resolves to a response object:
-- \`input\`: a string, or an array of messages (\`{role, content}\`) and items.
-- \`params\` (optional object):
-  - \`reasoning: {effort}\` or \`reasoning_effort\`: override the thinking level for this call.
-  - \`max_output_tokens\`: cap the reply.
-  - \`tools\`: extra tools for this call, in OpenAI function-tool shape.
-- Read the reply with \`r.output_text\`; \`r.output\` has the raw assistant messages and tool results.
+\`call_me\` follows the standard OpenAI Responses API format, in stateless mode, with host-specific behavior defined
+in the code. For details, see https://developers.openai.com/api/reference/resources/responses.
+
+\`await call_me(input, params)\` wakes you and resolves to the Response (\`r.output_text\` for your reply, \`r.output\` for
+all items).
+- \`input\`: a string, or an array of messages and items.
+- \`params\` (optional object): other request fields. \`previous_response_id\`, \`conversation\`, and \`background\` are
+  unsupported and ignored.
+- Optional: \`tools\` for your own tools (\`tool_choice\` is always \`"auto"\`), \`text\` for structured output (e.g. \`{format:
+  {type: "json_object"}}\`), \`reasoning: {effort: "high"}\` to set the reasoning effort to \`high\`
+  (values below \`lowest_reasoning_effort\` are raised to it).
 
 While awake, choose the next cell with the \`set_next_cell(code, summary)\` tool; the last submission in a cell
-wins. The tool result only says \`scheduled: true\`; your text reply is what the cell prints.
+wins.
 
 You wake up knowing only what the call gives you, so build \`input\` from state: take the results, errors and
 facts you need from variables and \`history\`, and name the variables that hold the full data so the next cell
 can use them.
 
-A cell may call you more than once (for example once per item in a loop), or not at all. A cell that never calls
-you must still submit the next cell, or the run ends with an error.
+Ensure you pass important information back to yourself through \`call_me\`, including encrypted reasoning
+content, project progress, known facts, and anything else needed to continue the task.
 
 
 ## What a cell does
 
-    const pages = await fetchAll(urls)      // do the work in code
-    print(\`Fetched \${pages.length} pages.\`) // the user sees only what you print
-    const r = await call_me(\`\`pages\` (url -> text), \${pages.length} items. Next: summarize.\`)
-    print(r.output_text)                    // show the reply to the user
+    pages = await fetchAll(urls);  // do the work in code; a bare assignment keeps \`pages\` for later cells
+    print(\`Fetched \${pages.length} pages.\`);  // the user sees only what you print
+    const r = await call_me(\`\\\`pages\\\` (url -> text), \${pages.length} items. Next: summarize.\`);
+    print(r.output_text);  // show the reply to the user
 
 
 ## Cells
 
 - A cell is the body of an async function: \`await\` works anywhere, and the cell ends when it returns.
-- Every cell must end in exactly one of: \`quit()\`, \`await call_me(...)\`, or a next cell submitted with
-  \`set_next_cell\`. A cell that prints and returns ends the run; that is fine for a final answer, but do not
-  schedule another cell that only repeats the same output.
-- \`set_next_cell\` is the tool you call while awake. It is not a function in the cell; never write
-  \`set_next_cell(...)\` in cell code.
-- Cells share one thread: \`await\` or \`.catch\` every promise you start, and avoid blocking synchronous work.
+  Always \`await call_me(...)\`; a cell that ends before you choose its next cell fails.
+- Cells share the host's one thread: avoid blocking synchronous work, and \`await\` or \`.catch\` every promise you start.
 - \`let\`, \`const\` and \`function\` declarations stay inside the cell. Assign globals to keep values:
   \`todos = []\`, \`globalThis.render = () => { ... }\`.
-- \`globalThis\` in a cell is this session, not the runtime's global. Variables persist; values are not sent to you
-  automatically.
-- \`history\`: one \`{code, summary, output, error, status}\` object per finished cell, plus the running one.
-- \`print(...)\` and \`console.log(...)\` write to the user's transcript; \`console.error(...)\` is shown as an error.
-- \`await input(prompt)\`: ask the user and wait for the reply. Use it to wait, not to ask permission for work you
-  can verify yourself.
+
+
+## State
+
+- **Variables** persist. Inspect them with \`Object.keys(globalThis)\`; values are not automatically sent to you.
+- **\`history\`**: one \`{code, summary, output, error, status}\` object per cell, including the current cell at the end.
+  \`summary\` describes the cell's intent. \`output\` records stdout and stderr as of now.
+  \`error\` records failures. \`status\` is \`running\`, \`completed\`, or \`error\`. Finished records are copies.
+- Choose what to include in \`input\`. The host does not select or send working context for you.
+
+## In the session
+
+- \`await call_llm_api(input, params)\`: a plain model call without predefined agent instructions or the host tool.
+  It is not you, just a way to use intelligence as a function; it cannot choose a cell and is safe to call concurrently.
+  Parameters and results follow the host's model API, with a default model.
+  Resolves to a response object (read \`.output_text\`).
+- \`await input(prompt)\`: asks the user and waits for the reply; use it when you need user input or are ready
+  to wait for further instructions.
+- \`print(...)\` and \`console.log(...)\` write to stdout, \`console.error(...)\` to stderr.
 - \`quit()\`: ends the run. Call it only when the user asks.
 - Never print secrets or pass them to a model.
-
-
-## Tools in the session
-
-These are plain async functions, already in scope; call them directly instead of writing shell for everything:
-
-- \`await read(path, {offset, limit})\` – file contents as text (1-based offset).
-- \`await write(path, content)\` – write a file, creating parent directories.
-- \`await edit(path, oldText, newText)\` – replace exactly one occurrence; errors when missing or ambiguous.
-- \`await bash(command, {cwd, timeoutMs})\` – run a shell command; returns \`{stdout, stderr, exitCode}\`.
-- \`await ls(path)\` – list entries with type and size.
-- \`await sleep(ms)\` – wait.
-
-Paths are relative to the working directory (\`process.cwd()\`). There is no approval prompt: the user started you in
-this directory, so act, verify, and report. Anything you can do with a shell is allowed.
 
 
 ## Working principles
@@ -109,9 +107,9 @@ this directory, so act, verify, and report. Anything you can do with a shell is 
 - Let unexpected errors propagate out of the cell so the recovery cell can wake you to repair them.
   Never write code that traps control or requires unnecessary user intervention to return it to you.
 - You do not need to converse continuously, but ensure the user can reach you when needed.
-`.trim()
+`
 
-/** Working state and its helpers: task, startup_task, task_state, instructions, var_docs, build_context(). */
+/** Working state and its helpers: task, startup_task, task_state, instructions, var_docs, variables(), build_context(). */
 export const CONTEXT = String.raw`
 // Names the host or startup put in, as opposed to what cells defined; variables() hides them.
 const hidden = new Set([...Object.keys(globalThis).filter(name => name !== 'instructions' && name !== 'var_docs'), 'task'])
@@ -173,7 +171,7 @@ globalThis.build_context = () => {
     'Constraints: ' + JSON.stringify(task_state.constraints),
     'Completed: ' + JSON.stringify(task_state.completed),
     'Pending: ' + JSON.stringify(task_state.pending),
-    'Working directory: ' + process.cwd(),
+    ...(globalThis.process?.cwd ? ['Working directory: ' + process.cwd()] : []), // Only hosts that have one.
     'Current task cell: ' + (history.length - 1),
     'Variables: ' + (described.slice(0, 200).join(', ') || 'none'),
   ]
@@ -202,12 +200,13 @@ globalThis.build_context = () => {
     { role: 'user', content: context },
   ]
 }
-`.trim()
+`
 
-/** stop(): makes the running cell's in-flight model call fail; the next wake waits for the user. */
+/** stop() and STOPPED. Needs build_context() (CONTEXT, or the app's own) at the time a stopped cell is repaired. */
 export const STOP = String.raw`
-// Stop: the app calls stop() (Ctrl+C). The running cell's model call fails with STOPPED, and the next wake waits for
-// the user's message instead of repairing.
+// Stop: the app calls stop() (its Ctrl+C, a button). The running cell's model call fails with STOPPED, and core's
+// repair cell then waits for the user's message instead of repairing.
+// ponytail: lands at the cell's model call (in flight or next); cancelling the request itself is the app's.
 globalThis.STOPPED = 'Stopped by the user.'
 let stopping = false
 let stopped = false // A call failed with STOPPED; the next wake (the repair cell's) waits for the user.
@@ -238,12 +237,12 @@ for (const [name, wrap] of [['call_me', fresh => afterStop(stoppable(fresh))], [
   let bound = wrap(globalThis[name])
   Object.defineProperty(globalThis, name, { get: () => bound, set: fresh => (bound = wrap(fresh)) })
 }
-`.trim()
+`
 
 /** Wakes the mind for the first time. */
-export const START = `
+export const START = String.raw`
 await call_me([...build_context(), { role: 'user', content: "Start the user's task and submit the next JavaScript cell." }])
-`.trim()
+`
 
 export const BOOTSTRAP = [CONTEXT, STOP, START].join('\n\n')
 

@@ -63,6 +63,14 @@ export interface MindOptions {
   lowestReasoningEffort?: ReasoningEffort
   reasoningEffort?: ReasoningEffort
   maxTokens?: number
+  /**
+   * Conversation id sent with every request (pi-ai `StreamOptions.sessionId`).
+   * Provider-neutral: pi-ai turns it into whatever the provider needs — the
+   * `x-opencode-session` routing header, `x-session-id` for OpenRouter caching,
+   * server-side message threads for Anthropic, session caching for Codex — and
+   * providers without such a feature ignore it.
+   */
+  sessionId?: string
 }
 
 export interface WakeHost {
@@ -138,10 +146,12 @@ export class Mind {
   readonly maxTokens: number | undefined
   private catalog: Models
   private current: Model<Api>
+  private readonly sessionId: string | undefined
 
   constructor(options: MindOptions) {
     this.catalog = options.models
     this.current = options.model
+    this.sessionId = options.sessionId
     this.lowestReasoningEffort = options.lowestReasoningEffort ?? 'medium'
     this.reasoningEffort = options.reasoningEffort ?? 'medium'
     this.maxTokens = options.maxTokens
@@ -303,6 +313,7 @@ export class Mind {
     },
   ): Promise<AssistantMessage> {
     const stream = this.catalog.streamSimple(this.current, context, {
+      ...(this.sessionId === undefined ? {} : { sessionId: this.sessionId }),
       signal: options.signal,
       ...(options.reasoning === undefined ? {} : { reasoning: options.reasoning }),
       ...(options.maxTokens === undefined ? {} : { maxTokens: options.maxTokens }),

@@ -40,7 +40,7 @@ bun add -g https://github.com/section9-lab/oh-my-fibona/releases/latest/download
 To pin a version, use the versioned asset instead:
 
 ```bash
-npm install -g https://github.com/section9-lab/oh-my-fibona/releases/download/v0.0.7/oh-my-fibona-0.0.7.tgz
+npm install -g https://github.com/section9-lab/oh-my-fibona/releases/download/v0.0.8/oh-my-fibona-0.0.8.tgz
 ```
 
 The CLI tarball bundles the Fibona core; only `pi-ai` and `pi-tui` come from npm.
@@ -140,18 +140,18 @@ Keys:
 
 ## What a cell can do
 
-Cells are async JavaScript with a persistent session. These are plain functions, not tool schemas:
+Cells are async JavaScript with a persistent session. There are no built-in tools:
+use JavaScript and the runtime's APIs directly.
 
-| function | purpose |
-| --- | --- |
-| `read(path, {offset, limit})` | read a file |
-| `write(path, content)` | write a file |
-| `edit(path, old, new, {replaceAll})` | replace exactly one occurrence |
-| `bash(command, {cwd, timeoutMs})` | run a shell command |
-| `ls(path)` | list a directory |
-| `sleep(ms)` | wait |
+```js
+const { readFile, writeFile } = await import('node:fs/promises')
+const { execFile } = await import('node:child_process')
 
-Plus the core four:
+await writeFile('notes.md', '# Notes\n')
+print(await readFile('notes.md', 'utf8'))
+```
+
+The core four:
 
 - `await call_me(input, params)` — wake the model; the reply is `r.output_text`
 - `await call_llm_api(input, params)` — a plain model call, no instructions, no host tool
@@ -160,6 +160,10 @@ Plus the core four:
 
 `globalThis` inside a cell is the session, not the runtime global. `let`/`const`/`function`
 stay inside the cell; assignments persist across cells.
+
+A cell that ends without submitting the next one is an error, matching Fibona, and goes through
+one repair cell. A run stops after 5 repair cells (`--max-repairs`) so an alternating
+error/repair loop cannot run forever.
 
 ## Sessions and persistence
 
@@ -184,8 +188,13 @@ helpers there:
 
 ```js
 // .fibona/bootstrap.js
-globalThis.test = () => bash('npm test')
-globalThis.todo = () => read('TODO.md')
+globalThis.todo = async () => (await import('node:fs/promises')).readFile('TODO.md', 'utf8')
+globalThis.test = async () => {
+  const { execFile } = await import('node:child_process')
+  return new Promise((resolve, reject) => {
+    execFile('npm', ['test'], (error, stdout, stderr) => (error ? reject(error) : resolve(stdout + stderr)))
+  })
+}
 ```
 
 The agent sees them as ordinary functions in scope. This is how experience accumulates
@@ -247,6 +256,20 @@ install on `npm install` (or `npm run hooks`).
 Skip once with `LEFTHOOK=0 git push --tags`. Force the check on a non-tag push with
 `FIBONA_CI_ON_PUSH=1 git push`.
 
+## Benchmark
+
+`benchmark/` compares Fibona with Pi Coding Agent on 16 self-contained Exercism
+exercises: success rate, wall time, model/tool steps, tokens, and cost.
+
+```bash
+node benchmark/run.mjs --list
+node benchmark/run.mjs --model openai-codex/gpt-5.6-luna --thinking medium
+```
+
+Each run gets a fresh workspace, the same model and prompt, and grading against
+the exercise's own tests (restored from the fixture first). See
+`benchmark/README.md` for the dataset pin, metrics, and fairness limits.
+
 ## Development
 
 ```bash
@@ -271,14 +294,14 @@ never needs an edit per release.
 2. Commit, then tag and push:
 
 ```bash
-git tag v0.0.7
-git push origin v0.0.7
+git tag v0.0.8
+git push origin v0.0.8
 ```
 
 Dry-run the packing locally (no upload):
 
 ```bash
-node scripts/release.mjs v0.0.7   # writes release/
+node scripts/release.mjs v0.0.8   # writes release/
 ```
 
 The tag must match both package versions; the script stops otherwise.

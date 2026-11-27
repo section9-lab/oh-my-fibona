@@ -35,7 +35,13 @@ export function formatValue(value: unknown): string {
   }
 }
 
-/** Provider failures the agent cannot repair by asking again. */
+/**
+ * Provider failures the agent cannot repair by asking again.
+ *
+ * pi-ai hands failures back as text, not as an error object: `formatProviderError`
+ * renders `"400: {body}"` or `"Prefix (400): ..."` and `SessionEnv` keeps only the
+ * formatted string, so the status has to be read back out of the message.
+ */
 export function isFatalModelError(error: unknown): boolean {
   const message = String((error as { message?: unknown })?.message ?? error)
   const status = error as { status?: unknown; statusCode?: unknown }
@@ -44,7 +50,19 @@ export function isFatalModelError(error: unknown): boolean {
       ? status.statusCode
       : typeof status.status === 'number'
         ? status.status
-        : undefined
-  if (code !== undefined) return code === 401 || code === 403
+        : statusFromMessage(message)
+  if (code !== undefined) {
+    // 408 (timeout) and 429 (rate limit) are worth another attempt; other 4xx are not.
+    if (code === 408 || code === 429) return false
+    return code >= 400 && code < 500
+  }
   return /\b(401|403)\b|unauthori[sz]ed|invalid api key|authentication/i.test(message)
+}
+
+/** First line only, so a status inside a response body cannot be mistaken for the request's. */
+const HTTP_STATUS = /^(?:Error: )?(?:[^(]{0,80}\()?([45]\d\d)\)?:/
+
+function statusFromMessage(message: string): number | undefined {
+  const match = HTTP_STATUS.exec(message.split('\n', 1)[0] ?? '')
+  return match ? Number(match[1]) : undefined
 }

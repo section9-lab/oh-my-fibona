@@ -12,6 +12,7 @@ export interface FibonaConfig {
   /** Minimum thinking level; requests below it are raised. */
   lowestReasoning?: string
   maxFailures?: number
+  maxRepairs?: number
   /** Show the full cell code and output instead of collapsed cards. */
   verbose?: boolean
 }

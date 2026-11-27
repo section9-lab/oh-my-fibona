@@ -23,7 +23,7 @@ import {
   truncateToWidth,
 } from '@earendil-works/pi-tui'
 import type { ModelObserver, ReasoningEffort } from '@oh-my-fibona/core'
-import { Agent, buildBootstrap, createTools, formatError, INSTRUCTIONS, Mind, SessionEnv } from '@oh-my-fibona/core'
+import { Agent, buildBootstrap, formatError, INSTRUCTIONS, Mind, SessionEnv } from '@oh-my-fibona/core'
 import type { FibonaConfig } from '../config.js'
 import { loadConfig, saveConfig } from '../config.js'
 import { asCommand } from '../input.js'
@@ -351,13 +351,16 @@ export class FibonaApp {
 
   private async runTask(task: string): Promise<void> {
     const cwd = this.cwd
-    this.session ??= SessionStore.open({
-      cwd,
-      model: modelLabel(this.model),
-      reasoning: this.reasoning,
-      version: this.version,
-    })
-    this.session.append({ type: 'task', text: task })
+    if (!this.session) {
+      this.session = SessionStore.open({
+        cwd,
+        model: modelLabel(this.model),
+        reasoning: this.reasoning,
+        version: this.version,
+      })
+    }
+    const session = this.session
+    session.append({ type: 'task', text: task })
 
     const model = this.model
     const mind = new Mind({
@@ -366,6 +369,7 @@ export class FibonaApp {
       instructions: INSTRUCTIONS,
       lowestReasoningEffort: this.lowestReasoning,
       reasoningEffort: this.reasoning,
+      sessionId: session.id,
     })
     const env = new SessionEnv({
       cwd,
@@ -374,13 +378,6 @@ export class FibonaApp {
       readInput: (prompt = '') => this.readInput(prompt),
     })
     env.bind({ task })
-    const tools = createTools({
-      cwd,
-      onOutput: (text) => {
-        this.activeCell?.appendOutput(text)
-        this.ui.requestRender()
-      },
-    })
 
     const observer: ModelObserver = {
       onRoundStart: () => {
@@ -422,7 +419,7 @@ export class FibonaApp {
 
     const agent = new Agent(mind, {
       maxFailures: this.config.maxFailures ?? 5,
-      tools,
+      maxRepairs: this.config.maxRepairs ?? 5,
       log: (record) => this.session?.append({ type: 'log', ...record }),
     })
     this.agent = agent
@@ -438,12 +435,6 @@ export class FibonaApp {
           if (event.type === 'cell_output') {
             this.activeCell?.appendOutput(event.text)
             this.ui.requestRender()
-          }
-          if (event.type === 'run_end' && event.reason === 'incomplete') {
-            this.appendNotice(
-              'The model stopped without printing or scheduling another cell. Send a message to continue.',
-              'info',
-            )
           }
         },
         onCell: (number, summary, code) => {

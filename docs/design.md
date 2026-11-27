@@ -169,7 +169,28 @@ v0.1 的选择是：
 
 ---
 
-## 五、验证记录
+## 五、与原版的差异（已收窄）
+
+早期版本为了产品体验改过几处核心行为，后来按“尽量和原版一致”收窄成下面这样。
+
+还原成上游行为：
+
+- `INSTRUCTIONS`、`CONTEXT`、`STOP`、`START` 逐字取自 `js/src/agent.ts` 和 `js/src/bootstrap.ts`
+  （只改了 transport 相关两句：pi-ai 自己管理 thinking，`call_llm_api` 返回一个响应而不是事件流）
+- 一个 cell 没有提交下一格 → 报错并进入修复 cell
+- `set_next_cell` 在 cell 代码里被调用 → 和上游一样是 `ReferenceError`
+- 修复提示 `Agent.REPAIR` 与上游一致
+- 没有内置的 read / write / edit / bash / ls / sleep 工具
+
+仍然不同的地方（host 适配，不是 loop 本身）：
+
+- transport 用 pi-ai，而不是 OpenAI Responses SDK
+- 每个会话用 `Object.create(globalThis)` + `with` 的 scope，而不是间接 eval 真实全局
+- 增加了 `maxRepairs` 修复预算：上游的 `maxFailures` 只数“连续失败”，修复 cell 一旦成功就归零，
+  所以“错误 → 修复（成功）→ 再错误”的循环可以无限继续；这个预算给 host 一个硬停点
+- TUI 的 stop / events / 自动补全 / 更新检查属于产品层
+
+## 六、验证记录
 
 在本机（Node 26.13.1 / Bun 1.4.5）实际跑过：
 
