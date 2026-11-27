@@ -7,38 +7,30 @@
  */
 
 import type { Api, Model } from '@earendil-works/pi-ai'
+import type { OverlayHandle, SelectItem } from '@earendil-works/pi-tui'
 import {
   Box,
   Container,
   Editor,
   Input,
+  matchesKey,
   ProcessTerminal,
   SelectList,
   Spacer,
   Text,
   TuiMainScreen,
-  matchesKey,
   truncateToWidth,
 } from '@earendil-works/pi-tui'
-import type { OverlayHandle, SelectItem } from '@earendil-works/pi-tui'
-import {
-  Agent,
-  INSTRUCTIONS,
-  Mind,
-  SessionEnv,
-  buildBootstrap,
-  createTools,
-  formatError,
-} from '@oh-my-fibona/core'
 import type { ModelObserver, ReasoningEffort } from '@oh-my-fibona/core'
+import { Agent, buildBootstrap, createTools, formatError, INSTRUCTIONS, Mind, SessionEnv } from '@oh-my-fibona/core'
 import type { FibonaConfig } from '../config.js'
 import { loadConfig, saveConfig } from '../config.js'
-import { availableModels, groupByProvider, modelLabel, modelName } from '../models.js'
 import type { Catalog } from '../models.js'
+import { groupByProvider, modelLabel, modelName } from '../models.js'
 import { readProjectBootstrap, SessionStore } from '../session/store.js'
 import { CellView, NoticeView, UserView } from './components.js'
-import { createTheme, detectColor, detectMode } from './theme.js'
 import type { Theme } from './theme.js'
+import { createTheme, detectColor, detectMode } from './theme.js'
 
 const SPINNER = ['·', '✢', '✳', '✶', '✻', '✽', '✻', '✶', '✳', '✢']
 
@@ -84,7 +76,6 @@ export class FibonaApp {
 
   private session: SessionStore | undefined
   private agent: Agent | undefined
-  private env: SessionEnv | undefined
   private activeCell: CellView | undefined
   private readonly cells: CellView[] = []
   private pendingInput: ((text: string) => void) | undefined
@@ -117,7 +108,7 @@ export class FibonaApp {
     this.status = new Text('', 1, 0)
     this.activity = new Text('', 1, 0)
     this.editor = new Editor(this.ui, this.theme.editor, { paddingX: 1 })
-    this.editor.onSubmit = text => {
+    this.editor.onSubmit = (text) => {
       void this.submit(text)
     }
 
@@ -126,7 +117,7 @@ export class FibonaApp {
     this.ui.addChild(this.activity)
     this.ui.addChild(this.editor)
 
-    this.ui.addInputListener(data => {
+    this.ui.addInputListener((data) => {
       if (this.picker) {
         const { input, list } = this.picker
         if (matchesKey(data, 'escape') || matchesKey(data, 'ctrl+c')) {
@@ -155,7 +146,7 @@ export class FibonaApp {
       }
       if (matchesKey(data, 'ctrl+d')) {
         if (this.editor.getText().length === 0 && !this.running) {
-          void this.dispose('ctrl+d')
+          this.dispose('ctrl+d')
           return { consume: true }
         }
         return undefined
@@ -178,7 +169,7 @@ export class FibonaApp {
     this.terminal.setTitle(`fibona · ${modelLabel(this.model)}`)
     this.welcome()
     this.renderStatus()
-    if (task && task.trim()) await this.submit(task.trim())
+    if (task?.trim()) await this.submit(task.trim())
   }
 
   private welcome(): void {
@@ -196,7 +187,7 @@ export class FibonaApp {
     const text = raw.trim()
     if (!text || this.exiting) return
     if (text.startsWith('/')) {
-      await this.command(text)
+      this.command(text)
       return
     }
 
@@ -232,7 +223,7 @@ export class FibonaApp {
     }
     this.busyLabel = prompt.trim() ? truncateToWidth(prompt.trim(), 72) : 'waiting for your message'
     this.renderStatus()
-    return new Promise(resolve => {
+    return new Promise((resolve) => {
       this.pendingInput = resolve
     })
   }
@@ -264,7 +255,7 @@ export class FibonaApp {
     }
     const now = Date.now()
     if (now - this.lastCtrlC < 1500) {
-      void this.dispose('ctrl+c')
+      this.dispose('ctrl+c')
       return
     }
     this.lastCtrlC = now
@@ -307,7 +298,7 @@ export class FibonaApp {
     env.bind({ task })
     const tools = createTools({
       cwd,
-      onOutput: text => {
+      onOutput: (text) => {
         this.activeCell?.appendOutput(text)
         this.ui.requestRender()
       },
@@ -320,11 +311,11 @@ export class FibonaApp {
         this.startedAt = Date.now()
         this.setBusy('thinking')
       },
-      onThinkingDelta: text => {
+      onThinkingDelta: (text) => {
         this.thinkingChars += text.length
         this.setBusy('thinking')
       },
-      onTextDelta: text => {
+      onTextDelta: (text) => {
         this.preview += text
         this.setBusy('replying')
       },
@@ -335,13 +326,13 @@ export class FibonaApp {
         }
         this.renderStatus()
       },
-      onUsage: usage => {
+      onUsage: (usage) => {
         this.usage.input += usage.input
         this.usage.output += usage.output
         this.usage.cost += usage.cost
         this.renderStatus()
       },
-      onToolCall: name => {
+      onToolCall: (name) => {
         if (name === 'set_next_cell') this.busyLabel = 'next cell scheduled'
         this.renderStatus()
       },
@@ -354,10 +345,9 @@ export class FibonaApp {
     const agent = new Agent(mind, {
       maxFailures: this.config.maxFailures ?? 5,
       tools,
-      log: record => this.session?.append({ type: 'log', ...record }),
+      log: (record) => this.session?.append({ type: 'log', ...record }),
     })
     this.agent = agent
-    this.env = env
     this.running = true
     this.setBusy('starting')
     this.renderStatus()
@@ -366,7 +356,7 @@ export class FibonaApp {
       await agent.run(buildBootstrap(readProjectBootstrap(cwd)), {
         env,
         observer,
-        onEvent: event => {
+        onEvent: (event) => {
           if (event.type === 'cell_output') {
             this.activeCell?.appendOutput(event.text)
             this.ui.requestRender()
@@ -379,7 +369,7 @@ export class FibonaApp {
           this.transcript.addChild(card)
           this.activeCell = card
           this.session?.append({ type: 'cell_start', number, summary, code })
-          this.setBusy('running cell ' + number)
+          this.setBusy(`running cell ${number}`)
           this.ui.requestRender()
         },
         onResult: (number, result) => {
@@ -404,23 +394,23 @@ export class FibonaApp {
     } finally {
       this.running = false
       this.agent = undefined
-      this.env = undefined
       this.activeCell = undefined
       this.pendingInput = undefined
       this.setBusy(undefined)
       this.appendBlank()
       this.renderStatus()
       if (this.queue.length > 0 && !this.exiting) {
-        const next = this.queue.shift()!
-        await this.runTask(next)
+        const next = this.queue.shift()
+        if (next !== undefined) await this.runTask(next)
       }
     }
   }
 
   // ---------------------------------------------------------------- commands
 
-  private async command(line: string): Promise<void> {
-    const [name, ...rest] = line.slice(1).split(/\s+/)
+  private command(line: string): void {
+    const [first = '', ...rest] = line.slice(1).split(/\s+/)
+    const name = first
     const arg = rest.join(' ').trim()
     switch (name) {
       case 'help':
@@ -452,7 +442,7 @@ export class FibonaApp {
       case 'models':
         this.appendNotice(
           groupByProvider(this.available)
-            .map(group => `${group.provider}: ${group.models.map(model => model.id).join(', ')}`)
+            .map((group) => `${group.provider}: ${group.models.map((model) => model.id).join(', ')}`)
             .join('\n'),
           'info',
         )
@@ -495,7 +485,7 @@ export class FibonaApp {
         return
       case 'quit':
       case 'exit':
-        await this.dispose('quit command')
+        this.dispose('quit command')
         return
       default:
         this.appendNotice(`Unknown command /${name}. Try /help.`, 'error')
@@ -503,7 +493,7 @@ export class FibonaApp {
   }
 
   private openModelPicker(): void {
-    const items: SelectItem[] = this.available.map(model => ({
+    const items: SelectItem[] = this.available.map((model) => ({
       value: modelLabel(model),
       label: modelLabel(model),
       description: modelName(model),
@@ -514,14 +504,20 @@ export class FibonaApp {
     }
     const list = new SelectList(items, 14, this.theme.select, { maxPrimaryColumnWidth: 48 })
     const input = new Input({ prompt: 'filter: ', placeholder: 'type to narrow' })
-    const box = new Box(1, 1, text => this.theme.bg('#1b1b1b', text))
+    const box = new Box(1, 1, (text) => this.theme.bg('#1b1b1b', text))
     box.addChild(new Text(this.theme.bold('Select model'), 0, 0))
     box.addChild(input)
     box.addChild(list)
     box.addChild(new Text(this.theme.dim('type to filter · ↑/↓ · Enter · Esc'), 0, 0))
-    const handle = this.ui.showOverlay(box, { width: '90%', minWidth: 40, maxHeight: '80%', anchor: 'center', margin: 1 })
+    const handle = this.ui.showOverlay(box, {
+      width: '90%',
+      minWidth: 40,
+      maxHeight: '80%',
+      anchor: 'center',
+      margin: 1,
+    })
     this.picker = { input, list, handle }
-    list.onSelect = item => {
+    list.onSelect = (item) => {
       this.closePicker()
       this.selectModel(item.value)
     }
@@ -540,9 +536,10 @@ export class FibonaApp {
 
   private selectModel(spec: string): void {
     const lowered = spec.toLowerCase()
-    const exact = this.available.find(candidate => modelLabel(candidate) === spec) ??
-      this.available.find(candidate => candidate.id === spec)
-    const matches = this.available.filter(candidate => modelLabel(candidate).toLowerCase().includes(lowered))
+    const exact =
+      this.available.find((candidate) => modelLabel(candidate) === spec) ??
+      this.available.find((candidate) => candidate.id === spec)
+    const matches = this.available.filter((candidate) => modelLabel(candidate).toLowerCase().includes(lowered))
     const model = exact ?? (matches.length === 1 ? matches[0] : undefined)
     if (!model) {
       this.appendNotice(
@@ -606,7 +603,7 @@ export class FibonaApp {
   }
 
   private taskCellCount(): number {
-    return this.cells.filter(cell => !cell.quiet).length
+    return this.cells.filter((cell) => !cell.quiet).length
   }
 
   private renderStatus(): void {
@@ -635,7 +632,7 @@ export class FibonaApp {
     this.ui.requestRender()
   }
 
-  async dispose(reason: string): Promise<void> {
+  dispose(reason: string): void {
     if (this.exiting) return
     this.exiting = true
     this.session?.close(reason)

@@ -179,10 +179,47 @@ packages/cli    oh-my-fibona         the terminal app (bin: fibona, omf)
 import { Agent, Mind, SessionEnv, INSTRUCTIONS, buildBootstrap, createTools } from '@oh-my-fibona/core'
 ```
 
+## Quality
+
+Two tools, split by what they are good at:
+
+- **Biome** formats and runs fast syntax-level lint rules (`biome.json`).
+- **ESLint + typescript-eslint** runs type-aware rules and the project's own rules
+  (`eslint.config.mjs`, `eslint-rules/`).
+
+```bash
+npm run lint       # biome check . && eslint .
+npm run lint:fix   # apply both fixers
+npm run format     # biome format --write .
+npm run ci         # typecheck + lint + test + build
+```
+
+The rules that catch AI-generated code are on by default: floating promises,
+misused promises, `any`, double assertions (`as unknown as T`), `process.exit`
+outside the CLI boundary, restricted imports (`axios`, `lodash`, `chalk`, ...).
+
+To add a project rule, drop a file in `eslint-rules/`, register it in
+`eslint-rules/index.mjs`, and enable it in `eslint.config.mjs`. See
+`eslint-rules/README.md`.
+
+## Git hooks
+
+Hooks are managed by [lefthook](https://github.com/evilmartians/lefthook) and
+install on `npm install` (or `npm run hooks`).
+
+- **pre-commit**: Biome formats/lints staged files, then ESLint fixes and checks them.
+  Fixed files are re-staged.
+- **pre-push**: reads git's ref list. When a `v*` tag is in the push, it runs
+  `npm run ci` and a dry packing run (`node scripts/release.mjs <tag>`) before
+  letting the push through.
+
+Skip once with `LEFTHOOK=0 git push --tags`. Force the check on a non-tag push with
+`FIBONA_CI_ON_PUSH=1 git push`.
+
 ## Development
 
 ```bash
-npm install
+npm install       # also installs git hooks
 npm test          # bun test packages
 npm run typecheck
 npm run build

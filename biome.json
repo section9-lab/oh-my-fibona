@@ -1,0 +1,136 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": [
+      "**/*.ts",
+      "**/*.tsx",
+      "**/*.js",
+      "**/*.mjs",
+      "**/*.json",
+      "!**/dist",
+      "!**/release",
+      "!**/node_modules",
+      "!bun.lock",
+      "!package-lock.json"
+    ],
+    "ignoreUnknown": true
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 120,
+    "lineEnding": "lf"
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "jsxQuoteStyle": "double",
+      "semicolons": "asNeeded",
+      "trailingCommas": "all",
+      "arrowParentheses": "always",
+      "bracketSpacing": true
+    }
+  },
+  "json": {
+    "formatter": {
+      "enabled": true,
+      "indentStyle": "space",
+      "indentWidth": 2
+    }
+  },
+  "assist": {
+    "enabled": true,
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "nursery": {
+        "noFloatingPromises": "error",
+        "noMisusedPromises": "error"
+      },
+      "correctness": {
+        "noUnusedVariables": "error",
+        "noUnusedImports": "error"
+      },
+      "suspicious": {
+        "noExplicitAny": "error",
+        "noConsole": "warn",
+        "noVar": "error",
+        "noDoubleEquals": "error",
+        "useAwait": "off"
+      },
+      "style": {
+        "useImportType": "error",
+        "useConst": "error",
+        "useTemplate": "error",
+        "noParameterAssign": "error",
+        "useThrowOnlyError": "error",
+        "noNonNullAssertion": "warn",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "lodash": "Do not add lodash. Use native JS.",
+              "axios": "Use the built-in fetch, not axios.",
+              "node-fetch": "Node >= 22 has a global fetch.",
+              "moment": "Use Intl or plain Date.",
+              "dayjs": "Use Intl or plain Date.",
+              "chalk": "Use the theme in packages/cli/src/ui/theme.ts.",
+              "ora": "Use the status line in packages/cli/src/ui/app.ts.",
+              "commander": "Parse argv in packages/cli/src/cli.ts; do not add a CLI framework.",
+              "yargs": "Parse argv in packages/cli/src/cli.ts; do not add a CLI framework.",
+              "react": "This is a terminal app, not a web UI.",
+              "next": "This is a terminal app, not a web UI."
+            }
+          }
+        },
+        "noRestrictedGlobals": {
+          "level": "error",
+          "options": {
+            "deniedGlobals": {
+              "require": "ESM only: use import.",
+              "__dirname": "ESM only: use import.meta.url.",
+              "__filename": "ESM only: use import.meta.url.",
+              "module": "ESM only: use import/export.",
+              "exports": "ESM only: use import/export."
+            }
+          }
+        }
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["packages/core/src/**"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "error"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["scripts/**", "**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "off"
+          }
+        }
+      }
+    }
+  ]
+}

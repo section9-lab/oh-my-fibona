@@ -33,7 +33,7 @@ export function loadConfig(): FibonaConfig {
   if (!existsSync(path)) return {}
   try {
     const parsed = JSON.parse(readFileSync(path, 'utf8')) as unknown
-    return parsed && typeof parsed === 'object' ? (parsed as FibonaConfig) : {}
+    return parsed && typeof parsed === 'object' ? parsed : {}
   } catch {
     return {}
   }
@@ -41,7 +41,7 @@ export function loadConfig(): FibonaConfig {
 
 export function saveConfig(config: FibonaConfig): void {
   mkdirSync(fibonaHome(), { recursive: true })
-  writeFileSync(configPath(), JSON.stringify(config, null, 2) + '\n', { mode: 0o600 })
+  writeFileSync(configPath(), `${JSON.stringify(config, null, 2)}\n`, { mode: 0o600 })
 }
 
 /** `$FIBONA_MODEL` overrides the file; `--model` overrides both. */

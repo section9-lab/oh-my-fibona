@@ -20,8 +20,8 @@ import type {
   AssistantMessage,
   Message,
   Model,
-  ModelThinkingLevel,
   Models,
+  ModelThinkingLevel,
   TextContent,
   ThinkingLevel,
   Tool,
@@ -117,7 +117,7 @@ function addUsage(total: Usage, next: Usage | undefined): Usage {
 export function assistantText(message: AssistantMessage): string {
   return message.content
     .filter((part): part is TextContent => part.type === 'text')
-    .map(part => part.text)
+    .map((part) => part.text)
     .join('')
 }
 
@@ -175,10 +175,7 @@ export class Mind {
 
     const messages = toMessages(input)
     const tools = normalizeTools(params.tools)
-    const effort = enforceMinimum(
-      readEffort(params) ?? this.reasoningEffort,
-      this.lowestReasoningEffort,
-    )
+    const effort = enforceMinimum(readEffort(params) ?? this.reasoningEffort, this.lowestReasoningEffort)
     const thinkingLevel = reasoningEffortFor(this.current, effort)
     const maxTokens =
       typeof params.max_output_tokens === 'number'
@@ -190,7 +187,7 @@ export class Mind {
     const metadata = { request_id: uuid(), started_at: new Date().toISOString(), source: 'call_me' }
     host.logger?.('model_request', {
       ...metadata,
-      model: this.current.provider + '/' + this.current.id,
+      model: `${this.current.provider}/${this.current.id}`,
       reasoning: thinkingLevel,
       input: messages,
     })
@@ -271,7 +268,11 @@ export class Mind {
     const effort = enforceMinimum(readEffort(params) ?? this.reasoningEffort, this.lowestReasoningEffort)
     const thinkingLevel = reasoningEffortFor(this.current, effort)
     const metadata = { request_id: uuid(), started_at: new Date().toISOString(), source: 'call_llm_api' }
-    host.logger?.('model_request', { ...metadata, model: this.current.provider + '/' + this.current.id, input: messages })
+    host.logger?.('model_request', {
+      ...metadata,
+      model: `${this.current.provider}/${this.current.id}`,
+      input: messages,
+    })
     try {
       const message = await this.streamRound(
         { messages, tools: normalizeTools(params.tools) },
@@ -317,7 +318,15 @@ export class Mind {
         case 'toolcall_end':
           options.observer?.onToolCall?.(event.toolCall.name, event.toolCall.arguments)
           break
-        default:
+        case 'start':
+        case 'text_start':
+        case 'text_end':
+        case 'thinking_start':
+        case 'thinking_end':
+        case 'toolcall_start':
+        case 'toolcall_delta':
+        case 'done':
+        case 'error':
           break
       }
     }

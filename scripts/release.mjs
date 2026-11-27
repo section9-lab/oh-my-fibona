@@ -15,7 +15,7 @@
 
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -52,9 +52,9 @@ if (!cli.dependencies?.['@earendil-works/pi-ai'] || !cli.dependencies?.['@earend
 }
 
 const repo = (() => {
-  const url = typeof cli.repository === 'string' ? cli.repository : cli.repository?.url ?? ''
+  const url = typeof cli.repository === 'string' ? cli.repository : (cli.repository?.url ?? '')
   const match = url.match(/github\.com[/:]([^/]+)\/([^/.]+)/)
-  return match ? `${match[1]}/${match[2]}` : process.env.GITHUB_REPOSITORY ?? 'section9-lab/oh-my-fibona'
+  return match ? `${match[1]}/${match[2]}` : (process.env.GITHUB_REPOSITORY ?? 'section9-lab/oh-my-fibona')
 })()
 
 execFileSync('npm', ['run', 'build', '-w', '@oh-my-fibona/core'], { cwd: root, stdio: 'inherit' })
@@ -71,14 +71,19 @@ execFileSync('npm', ['pack', '-w', 'oh-my-fibona', '--pack-destination', out], {
   stdio: 'inherit',
 })
 
-const tarballs = readdirSync(out).filter(file => file.endsWith('.tgz')).sort()
+const tarballs = readdirSync(out)
+  .filter((file) => file.endsWith('.tgz'))
+  .sort()
 const expected = [`oh-my-fibona-${version}.tgz`, `oh-my-fibona-core-${version}.tgz`]
 for (const file of expected) {
   if (!tarballs.includes(file)) fail(`expected ${file}; got ${tarballs.join(', ') || 'nothing'}`)
 }
 
-const sha256 = file => createHash('sha256').update(readFileSync(join(out, file))).digest('hex')
-writeFileSync(join(out, 'SHA256SUMS'), tarballs.map(file => `${sha256(file)}  ${file}`).join('\n') + '\n')
+const sha256 = (file) =>
+  createHash('sha256')
+    .update(readFileSync(join(out, file)))
+    .digest('hex')
+writeFileSync(join(out, 'SHA256SUMS'), `${tarballs.map((file) => `${sha256(file)}  ${file}`).join('\n')}\n`)
 
 const base = `https://github.com/${repo}/releases/download/${tag}`
 const notes = `# oh-my-fibona ${tag}

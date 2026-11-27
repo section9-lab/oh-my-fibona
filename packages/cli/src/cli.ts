@@ -5,17 +5,17 @@
 
 import { readFileSync } from 'node:fs'
 import { createInterface } from 'node:readline/promises'
-import { Agent, INSTRUCTIONS, Mind, SessionEnv, buildBootstrap, createTools, formatError } from '@oh-my-fibona/core'
-import type { ModelObserver, ReasoningEffort } from '@oh-my-fibona/core'
 import type { Api, Model } from '@earendil-works/pi-ai'
-import { loadConfig, modelPreference, saveConfig } from './config.js'
+import type { ModelObserver, ReasoningEffort } from '@oh-my-fibona/core'
+import { Agent, buildBootstrap, createTools, formatError, INSTRUCTIONS, Mind, SessionEnv } from '@oh-my-fibona/core'
 import type { FibonaConfig } from './config.js'
+import { loadConfig, modelPreference } from './config.js'
 import {
-  PROVIDER_ENV_HINTS,
   availableModels,
   createCatalog,
   groupByProvider,
   modelLabel,
+  PROVIDER_ENV_HINTS,
   pickDefaultModel,
   resolveModelSpec,
 } from './models.js'
@@ -85,7 +85,8 @@ function parseArgs(argv: string[]): Options {
   }
 
   for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i]!
+    const arg = argv[i]
+    if (arg === undefined) continue
     if (arg === '--') {
       task.push(...argv.slice(i + 1))
       break
@@ -98,7 +99,9 @@ function parseArgs(argv: string[]): Options {
       task.push(arg)
       continue
     }
-    const [flag, inline] = arg.includes('=') ? [arg.slice(0, arg.indexOf('=')), arg.slice(arg.indexOf('=') + 1)] : [arg, undefined]
+    const [flag, inline] = arg.includes('=')
+      ? [arg.slice(0, arg.indexOf('=')), arg.slice(arg.indexOf('=') + 1)]
+      : [arg, undefined]
     const value = (): string => inline ?? take(i++, flag)
     switch (flag) {
       case '-p':
@@ -151,31 +154,30 @@ function fail(message: string): never {
 }
 
 function setupHint(): string {
-  const lines = [
-    'No provider credentials found.',
-    '',
-    'Set an API key and run again, for example:',
-  ]
+  const lines = ['No provider credentials found.', '', 'Set an API key and run again, for example:']
   for (const [provider, env] of Object.entries(PROVIDER_ENV_HINTS).slice(0, 8)) {
     lines.push(`  ${env.padEnd(34)} # ${provider}`)
   }
   lines.push(
     '',
-    "Already use pi? ~/.pi/agent/auth.json is read automatically.",
+    'Already use pi? ~/.pi/agent/auth.json is read automatically.',
     'Or write ~/.fibona/auth.json, same shape as pi:',
     '  {"anthropic": {"type": "api_key", "key": "sk-ant-..."}}',
   )
   return lines.join('\n')
 }
 
-function resolve(options: Options, config: FibonaConfig, catalog: ReturnType<typeof createCatalog>, available: readonly Model<Api>[]):
-  | { model: Model<Api> }
-  | { error: string } {
+function resolve(
+  options: Options,
+  config: FibonaConfig,
+  catalog: ReturnType<typeof createCatalog>,
+  available: readonly Model<Api>[],
+): { model: Model<Api> } | { error: string } {
   const spec = options.model ?? modelPreference(config)
   if (spec) {
     const model = resolveModelSpec(catalog, spec)
     if (!model) return { error: `Unknown model ${spec}. Try \`fibona models\`.` }
-    if (!available.some(candidate => candidate.provider === model.provider && candidate.id === model.id)) {
+    if (!available.some((candidate) => candidate.provider === model.provider && candidate.id === model.id)) {
       return {
         error:
           `Model ${modelLabel(model)} is known but has no configured auth.\n` +
@@ -192,11 +194,11 @@ function resolve(options: Options, config: FibonaConfig, catalog: ReturnType<typ
 async function main(): Promise<void> {
   const options = parseArgs(process.argv.slice(2))
   if (options.command === 'help') {
-    process.stdout.write(HELP + '\n')
+    process.stdout.write(`${HELP}\n`)
     return
   }
   if (options.command === 'version') {
-    process.stdout.write(version() + '\n')
+    process.stdout.write(`${version()}\n`)
     return
   }
 
@@ -206,18 +208,18 @@ async function main(): Promise<void> {
 
   if (options.command === 'auth') {
     const credentials = await catalog.auth.list()
-    const lines = credentials.map(entry => `${entry.providerId} (${entry.type})`)
+    const lines = credentials.map((entry) => `${entry.providerId} (${entry.type})`)
     process.stdout.write(lines.length ? `stored credentials:\n${lines.join('\n')}\n` : 'No stored credentials.\n')
     process.stdout.write(
-      `\nproviders with auth in this shell: ${available.length === 0 ? 'none' : [...new Set(available.map(model => model.provider))].join(', ')}\n`,
+      `\nproviders with auth in this shell: ${available.length === 0 ? 'none' : [...new Set(available.map((model) => model.provider))].join(', ')}\n`,
     )
-    if (available.length === 0) process.stdout.write('\n' + setupHint() + '\n')
+    if (available.length === 0) process.stdout.write(`\n${setupHint()}\n`)
     return
   }
 
   if (options.command === 'models') {
     if (available.length === 0) {
-      process.stdout.write(setupHint() + '\n')
+      process.stdout.write(`${setupHint()}\n`)
       process.exit(1)
     }
     const preferred = pickDefaultModel(available)
@@ -233,7 +235,7 @@ async function main(): Promise<void> {
 
   const resolved = resolve(options, config, catalog, available)
   if ('error' in resolved) {
-    process.stderr.write(resolved.error + '\n')
+    process.stderr.write(`${resolved.error}\n`)
     process.exit(1)
   }
   const model = resolved.model
@@ -258,7 +260,7 @@ async function main(): Promise<void> {
   })
 
   const shutdown = () => {
-    void app.dispose('signal')
+    app.dispose('signal')
   }
   process.once('SIGTERM', shutdown)
   process.once('SIGHUP', shutdown)
@@ -279,13 +281,13 @@ async function runPrint(
   const rl = createInterface({ input: process.stdin, output: process.stderr })
   const env = new SessionEnv({
     cwd,
-    stdout: text => process.stdout.write(text),
-    stderr: text => process.stderr.write(text),
-    readInput: prompt => rl.question(prompt ? `${prompt}\n` : ''),
+    stdout: (text) => process.stdout.write(text),
+    stderr: (text) => process.stderr.write(text),
+    readInput: (prompt) => rl.question(prompt ? `${prompt}\n` : ''),
   })
   const tools = createTools({ cwd })
   const observer: ModelObserver = {
-    onUsage: usage => {
+    onUsage: (usage) => {
       session.append({ type: 'usage', ...usage })
     },
   }
@@ -299,7 +301,7 @@ async function runPrint(
   const agent = new Agent(mind, {
     maxFailures: options.maxFailures ?? config.maxFailures ?? 5,
     tools,
-    log: record => session.append({ type: 'log', ...record }),
+    log: (record) => session.append({ type: 'log', ...record }),
   })
 
   const task = options.task ?? (process.stdin.isTTY ? await rl.question('task: ') : '')
@@ -327,20 +329,20 @@ async function runPrint(
           output: result.output,
           error: result.error,
         })
-        if (result.error && options.verbose) process.stderr.write(result.error + '\n')
+        if (result.error && options.verbose) process.stderr.write(`${result.error}\n`)
       },
     })
     session.close('done')
     rl.close()
   } catch (error) {
-    process.stderr.write(formatError(error) + '\n')
+    process.stderr.write(`${formatError(error)}\n`)
     session.close('error')
     rl.close()
     process.exitCode = 1
   }
 }
 
-main().catch(error => {
+main().catch((error) => {
   process.stderr.write(`fibona: ${formatError(error)}\n`)
   process.exit(1)
 })

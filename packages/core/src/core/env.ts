@@ -19,8 +19,8 @@
  */
 
 import { inspect } from 'node:util'
-import { formatError, formatValue } from './utils.js'
 import type { CellResult, Signal } from './types.js'
+import { formatError, formatValue } from './utils.js'
 
 export class Quit extends Error {
   override name = 'Quit'
@@ -40,9 +40,33 @@ export interface SessionEnvOptions {
   cwd?: string
 }
 
-const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor as new (
-  ...args: string[]
-) => (...args: unknown[]) => Promise<unknown>
+type AsyncFunctionConstructor = new (...args: string[]) => (...args: unknown[]) => Promise<unknown>
+
+const AsyncFunction = (Object.getPrototypeOf(async () => {}) as { constructor: AsyncFunctionConstructor }).constructor
+
+interface WriteStreamShadow {
+  write(chunk: string | Uint8Array): boolean
+  isTTY: boolean
+  columns: number
+  rows: number
+  on(): void
+  once(): void
+  off(): void
+  removeListener(): void
+}
+
+interface ProcessShadow {
+  stdout: WriteStreamShadow
+  stderr: WriteStreamShadow
+  cwd(): string
+}
+
+function abortReason(signal: Signal): Error {
+  const reason = signal.reason
+  if (reason instanceof Error) return reason
+  if (typeof reason === 'string' && reason.length > 0) return new Error(reason)
+  return new Error(STOPPED)
+}
 
 export class SessionEnv {
   /** The session's globals: own properties are what cells define. */
@@ -58,9 +82,11 @@ export class SessionEnv {
   constructor(options: SessionEnvOptions = {}) {
     this.stdout = options.stdout ?? ((text: string) => process.stdout.write(text))
     this.stderr = options.stderr ?? ((text: string) => process.stderr.write(text))
-    this.readInput = options.readInput ?? (() => {
-      throw new Error('No input handler configured for this environment')
-    })
+    this.readInput =
+      options.readInput ??
+      (() => {
+        throw new Error('No input handler configured for this environment')
+      })
     this.cwdPath = options.cwd ?? process.cwd()
 
     const scope = Object.create(globalThis) as Record<string, unknown>
@@ -74,7 +100,12 @@ export class SessionEnv {
       configurable: true,
       writable: true,
     })
-    Object.defineProperty(scope, 'print', { value: (...values: unknown[]) => this.stdout(values.map(formatValue).join(' ') + '\n'), enumerable: true, configurable: true, writable: true })
+    Object.defineProperty(scope, 'print', {
+      value: (...values: unknown[]) => this.stdout(`${values.map(formatValue).join(' ')}\n`),
+      enumerable: true,
+      configurable: true,
+      writable: true,
+    })
   }
 
   /** Put names into the cells' scope, replacing old ones. */
@@ -101,7 +132,12 @@ export class SessionEnv {
    */
   async execute(
     code: string,
-    options: { onOutput?: Write; signal?: Signal; summary?: string; logger?: (event: string, data: Record<string, unknown>) => void } = {},
+    options: {
+      onOutput?: Write
+      signal?: Signal
+      summary?: string
+      logger?: (event: string, data: Record<string, unknown>) => void
+    } = {},
   ): Promise<CellResult> {
     const onOutput = options.onOutput
     let output = ''
@@ -118,7 +154,7 @@ export class SessionEnv {
     // Rebound every cell, so a cell that replaced them does not persist.
     this.bind({
       input: (prompt = '') => this.readInput(prompt),
-      print: (...values: unknown[]) => out(values.map(formatValue).join(' ') + '\n'),
+      print: (...values: unknown[]) => out(`${values.map(formatValue).join(' ')}\n`),
       console: this.consoleShadow(out, err),
       __cwd__: this.cwdPath,
     })
@@ -134,13 +170,13 @@ export class SessionEnv {
     let onAbort: (() => void) | undefined
     const aborted = new Promise<never>((_, reject) => {
       if (!signal) return
-      onAbort = () => reject(signal.reason ?? new Error(STOPPED))
+      onAbort = () => reject(abortReason(signal))
       signal.addEventListener('abort', onAbort)
     })
 
     try {
       await Promise.race([runner(this.scope), aborted])
-      if (signal?.aborted) throw signal.reason ?? new Error(STOPPED)
+      if (signal?.aborted) throw abortReason(signal)
       return { output, error: null, quit: false }
     } catch (error) {
       if (signal?.aborted) return { output, error: STOPPED, quit: false }
@@ -155,24 +191,29 @@ export class SessionEnv {
     }
   }
 
-  private processShadow(): NodeJS.Process {
-    const proc = Object.create(process) as NodeJS.Process
-    const stream = (write: Write) =>
-      ({
-        write: (chunk: string | Uint8Array) => {
-          write(typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString())
-          return true
-        },
-        isTTY: false,
-        columns: process.stdout.columns ?? 80,
-        rows: process.stdout.rows ?? 24,
-        on: () => undefined,
-        once: () => undefined,
-        off: () => undefined,
-        removeListener: () => undefined,
-      }) as unknown as NodeJS.WriteStream
-    Object.defineProperty(proc, 'stdout', { value: stream((text) => (this.cellOut ?? this.stdout)(text)), enumerable: false })
-    Object.defineProperty(proc, 'stderr', { value: stream((text) => (this.cellErr ?? this.stderr)(text)), enumerable: false })
+  private processShadow(): ProcessShadow {
+    const proc = Object.create(process) as ProcessShadow
+    const stream = (write: Write): WriteStreamShadow => ({
+      write: (chunk: string | Uint8Array) => {
+        write(typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString())
+        return true
+      },
+      isTTY: false,
+      columns: process.stdout.columns ?? 80,
+      rows: process.stdout.rows ?? 24,
+      on: () => undefined,
+      once: () => undefined,
+      off: () => undefined,
+      removeListener: () => undefined,
+    })
+    Object.defineProperty(proc, 'stdout', {
+      value: stream((text) => (this.cellOut ?? this.stdout)(text)),
+      enumerable: false,
+    })
+    Object.defineProperty(proc, 'stderr', {
+      value: stream((text) => (this.cellErr ?? this.stderr)(text)),
+      enumerable: false,
+    })
     Object.defineProperty(proc, 'cwd', { value: () => this.cwdPath, enumerable: false })
     return proc
   }
@@ -181,7 +222,7 @@ export class SessionEnv {
     const write =
       (target: Write) =>
       (...values: unknown[]) =>
-        target(values.map(value => (typeof value === 'string' ? value : inspect(value))).join(' ') + '\n')
+        target(`${values.map((value) => (typeof value === 'string' ? value : inspect(value))).join(' ')}\n`)
     const noop = () => undefined
     return {
       log: write(out),
@@ -190,8 +231,8 @@ export class SessionEnv {
       warn: write(err),
       error: write(err),
       trace: write(err),
-      dir: (value: unknown) => out(inspect(value) + '\n'),
-      table: (value: unknown) => out(inspect(value) + '\n'),
+      dir: (value: unknown) => out(`${inspect(value)}\n`),
+      table: (value: unknown) => out(`${inspect(value)}\n`),
       group: noop,
       groupEnd: noop,
       time: noop,

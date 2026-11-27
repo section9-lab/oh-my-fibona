@@ -15,10 +15,23 @@
     "build": "npm run build -w @oh-my-fibona/core && npm run build -w oh-my-fibona",
     "typecheck": "npm run build -w @oh-my-fibona/core && npm run typecheck -w @oh-my-fibona/core && npm run typecheck -w oh-my-fibona",
     "test": "bun test packages",
-    "dev": "bun run packages/cli/src/cli.ts"
+    "dev": "bun run packages/cli/src/cli.ts",
+    "lint": "biome check . && eslint .",
+    "lint:fix": "biome check --write . && eslint . --fix",
+    "format": "biome format --write .",
+    "ci": "npm run typecheck && npm run lint && npm test && npm run build",
+    "hooks": "lefthook install",
+    "prepare": "lefthook install"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
+    "@eslint/js": "^10.0.1",
+    "@types/bun": "^1.4.5",
     "@types/node": "^24.0.0",
-    "typescript": "^5.9.0"
+    "eslint": "^10.15.0",
+    "globals": "^17.14.0",
+    "lefthook": "^2.2.4",
+    "typescript": "^5.9.0",
+    "typescript-eslint": "^8.74.0"
   }
 }

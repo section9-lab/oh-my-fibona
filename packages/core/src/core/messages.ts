@@ -9,15 +9,39 @@
  * assistant messages it produced itself.
  */
 
-import type { AssistantMessage, Message, TextContent, ToolCall, ToolResultMessage, UserMessage } from '@earendil-works/pi-ai'
+import type {
+  AssistantMessage,
+  Message,
+  TextContent,
+  ToolCall,
+  ToolResultMessage,
+  UserMessage,
+} from '@earendil-works/pi-ai'
 
 const text = (value: string): TextContent => ({ type: 'text', text: value })
 
+/** Stringify only primitives; arbitrary objects become an empty string, not "[object Object]". */
+function asText(value: unknown): string {
+  if (typeof value === 'string') return value
+  if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') return String(value)
+  return ''
+}
+
+function isAssistantMessage(item: Record<string, unknown>): item is AssistantMessage & Record<string, unknown> {
+  return (
+    typeof item.api === 'string' &&
+    typeof item.provider === 'string' &&
+    Array.isArray(item.content) &&
+    typeof item.usage === 'object' &&
+    item.usage !== null
+  )
+}
+
 function contentText(content: unknown): string {
   if (typeof content === 'string') return content
-  if (!Array.isArray(content)) return content === undefined || content === null ? '' : String(content)
+  if (!Array.isArray(content)) return asText(content)
   return content
-    .map(part => {
+    .map((part) => {
       if (typeof part === 'string') return part
       if (part && typeof part === 'object') {
         const p = part as Record<string, unknown>
@@ -43,7 +67,7 @@ function assistantFromCompat(item: Record<string, unknown>): AssistantMessage | 
       if (p.type === 'toolCall' && typeof p.name === 'string') {
         parts.push({
           type: 'toolCall',
-          id: String(p.id ?? ''),
+          id: asText(p.id),
           name: p.name,
           arguments: (p.arguments as ToolCall['arguments']) ?? {},
         })
@@ -52,8 +76,8 @@ function assistantFromCompat(item: Record<string, unknown>): AssistantMessage | 
   }
   if (parts.length === 0) return undefined
   // A message produced by pi-ai already carries the provider fields; reuse them.
-  if (typeof item.api === 'string' && typeof item.provider === 'string' && item.usage) {
-    return item as unknown as AssistantMessage
+  if (isAssistantMessage(item)) {
+    return { ...item, content: parts }
   }
   return {
     role: 'assistant',
@@ -78,7 +102,7 @@ function breakpoints(content: unknown): Message[] {
   const out: Message[] = []
   if (content === undefined || content === null) return out
   if (typeof content === 'string') return [{ role: 'user', content, timestamp: Date.now() } satisfies UserMessage]
-  if (!Array.isArray(content)) return [{ role: 'user', content: String(content), timestamp: Date.now() }]
+  if (!Array.isArray(content)) return [{ role: 'user', content: asText(content), timestamp: Date.now() }]
 
   for (const raw of content) {
     if (raw === undefined || raw === null) continue
@@ -87,7 +111,7 @@ function breakpoints(content: unknown): Message[] {
       continue
     }
     if (typeof raw !== 'object') {
-      out.push({ role: 'user', content: String(raw), timestamp: Date.now() })
+      out.push({ role: 'user', content: asText(raw), timestamp: Date.now() })
       continue
     }
     const item = raw as Record<string, unknown>
@@ -108,9 +132,9 @@ function breakpoints(content: unknown): Message[] {
     if (item.type === 'function_call_output') {
       const result: ToolResultMessage = {
         role: 'toolResult',
-        toolCallId: String(item.call_id ?? item.id ?? ''),
-        toolName: String(item.name ?? 'set_next_cell'),
-        content: [text(String(item.output ?? ''))],
+        toolCallId: asText(item.call_id ?? item.id),
+        toolName: asText(item.name) || 'set_next_cell',
+        content: [text(asText(item.output))],
         isError: false,
         timestamp: Date.now(),
       }
@@ -134,8 +158,8 @@ function breakpoints(content: unknown): Message[] {
     if (role === 'toolResult') {
       const result: ToolResultMessage = {
         role: 'toolResult',
-        toolCallId: String(item.toolCallId ?? ''),
-        toolName: String(item.toolName ?? ''),
+        toolCallId: asText(item.toolCallId),
+        toolName: asText(item.toolName),
         content: [text(contentText(item.content))],
         isError: Boolean(item.isError),
         timestamp: typeof item.timestamp === 'number' ? item.timestamp : Date.now(),

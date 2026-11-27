@@ -1,14 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { createModels } from '@earendil-works/pi-ai'
 import { fauxAssistantMessage, fauxProvider, fauxToolCall } from '@earendil-works/pi-ai/providers/faux'
-import {
-  Agent,
-  INSTRUCTIONS,
-  Mind,
-  SessionEnv,
-  buildBootstrap,
-  createTools,
-} from '../src/index.js'
+import { Agent, createTools, INSTRUCTIONS, Mind, SessionEnv } from '../src/index.js'
 
 function harness(responses: Parameters<ReturnType<typeof fauxProvider>['setResponses']>[0]) {
   const faux = fauxProvider()
@@ -20,7 +13,8 @@ function harness(responses: Parameters<ReturnType<typeof fauxProvider>['setRespo
   return { faux, models, model, mind }
 }
 
-const submit = (code: string, summary: string) => fauxAssistantMessage([fauxToolCall('set_next_cell', { code, summary })])
+const submit = (code: string, summary: string) =>
+  fauxAssistantMessage([fauxToolCall('set_next_cell', { code, summary })])
 const say = (text: string) => fauxAssistantMessage(text)
 
 describe('SessionEnv', () => {

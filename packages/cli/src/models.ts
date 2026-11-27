@@ -6,8 +6,8 @@
  * and picks a sensible default.
  */
 
-import { createModels } from '@earendil-works/pi-ai'
 import type { Api, Model, Models } from '@earendil-works/pi-ai'
+import { createModels } from '@earendil-works/pi-ai'
 import { builtinProviders } from '@earendil-works/pi-ai/providers/all'
 import { JsonAuthStore } from './auth.js'
 import { authPath, piAuthPath } from './config.js'
@@ -43,10 +43,10 @@ export function resolveModelSpec(catalog: Catalog, spec: string): Model<Api> | u
     return catalog.models.getModel(provider, id)
   }
   const all = catalog.models.getModels()
-  const exact = all.find(model => model.id === trimmed)
+  const exact = all.find((model) => model.id === trimmed)
   if (exact) return exact
   const lowered = trimmed.toLowerCase()
-  return all.find(model => model.id.toLowerCase() === lowered)
+  return all.find((model) => model.id.toLowerCase() === lowered)
 }
 
 const PROVIDER_ORDER = [
@@ -81,12 +81,12 @@ function providerRank(provider: string): number {
 /** First available model, preferring a provider order and skipping small tiers. */
 export function pickDefaultModel(available: readonly Model<Api>[]): Model<Api> | undefined {
   if (available.length === 0) return undefined
-  const providers = [...new Set(available.map(model => model.provider))].sort(
+  const providers = [...new Set(available.map((model) => model.provider))].sort(
     (a, b) => providerRank(a) - providerRank(b),
   )
   for (const provider of providers) {
-    const list = available.filter(model => model.provider === provider)
-    const flagship = list.find(model => !LOW_TIER.test(model.id))
+    const list = available.filter((model) => model.provider === provider)
+    const flagship = list.find((model) => !LOW_TIER.test(model.id))
     if (flagship) return flagship
     if (list[0]) return list[0]
   }

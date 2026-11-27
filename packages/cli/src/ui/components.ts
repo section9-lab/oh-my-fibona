@@ -1,7 +1,7 @@
 /** Transcript components: a user line, a notice, and the cell card. */
 
-import { truncateToWidth, visibleWidth } from '@earendil-works/pi-tui'
 import type { Component } from '@earendil-works/pi-tui'
+import { truncateToWidth, visibleWidth } from '@earendil-works/pi-tui'
 import { STOPPED } from '@oh-my-fibona/core'
 import type { Theme } from './theme.js'
 
@@ -10,7 +10,7 @@ const clip = (text: string, width: number) => truncateToWidth(text, Math.max(1, 
 
 function rightAlign(left: string, right: string, width: number): string {
   const gap = width - visibleWidth(left) - visibleWidth(right)
-  return gap <= 1 ? left + ' ' + right : left + pad(gap) + right
+  return gap <= 1 ? `${left} ${right}` : left + pad(gap) + right
 }
 
 export class UserView implements Component {
@@ -41,9 +41,7 @@ export class NoticeView implements Component {
     const color = this.kind === 'error' ? '#e07a7a' : this.kind === 'warn' ? '#e0c07a' : '#7a7a7a'
     const mark = this.kind === 'error' ? '! ' : this.kind === 'warn' ? '! ' : '· '
     const prefix = this.theme.fg(color, mark)
-    return this.text
-      .split('\n')
-      .map((line, index) => (index === 0 ? prefix : pad(4)) + clip(line, width - 4))
+    return this.text.split('\n').map((line, index) => (index === 0 ? prefix : pad(4)) + clip(line, width - 4))
   }
 }
 
@@ -106,19 +104,26 @@ export class CellView implements Component {
     const inner = Math.max(1, width - 4)
     const lines: string[] = []
 
-    const dot = this.state.status === 'error' ? t.fg('#e07a7a', '●') : this.state.status === 'running' ? t.fg('#e8b06a', '◐') : t.fg('#8fbf7f', '●')
-    const head = this.state.number === 0
-      ? `${dot} ${t.dim('session')} ${t.dim('bootstrap cell')}`
-      : `${dot} ${t.dim(`cell ${this.state.number}`)} ${t.fg('#d7d7d7', clip(this.state.summary, inner - 16))}`
-    const tail = this.state.number === 0 && !this.state.error
-      ? ''
-      : this.state.stopped
-        ? t.dim('stopped')
+    const dot =
+      this.state.status === 'error'
+        ? t.fg('#e07a7a', '●')
         : this.state.status === 'running'
-        ? t.dim('running')
-        : this.state.status === 'error'
-          ? t.fg('#e07a7a', 'failed')
-          : t.dim(`${(this.state.durationMs ?? 0) / 1000}s`)
+          ? t.fg('#e8b06a', '◐')
+          : t.fg('#8fbf7f', '●')
+    const head =
+      this.state.number === 0
+        ? `${dot} ${t.dim('session')} ${t.dim('bootstrap cell')}`
+        : `${dot} ${t.dim(`cell ${this.state.number}`)} ${t.fg('#d7d7d7', clip(this.state.summary, inner - 16))}`
+    const tail =
+      this.state.number === 0 && !this.state.error
+        ? ''
+        : this.state.stopped
+          ? t.dim('stopped')
+          : this.state.status === 'running'
+            ? t.dim('running')
+            : this.state.status === 'error'
+              ? t.fg('#e07a7a', 'failed')
+              : t.dim(`${(this.state.durationMs ?? 0) / 1000}s`)
     lines.push(rightAlign(head, tail, width))
 
     const codeLimit = this.quiet && !this.expanded ? 0 : this.expanded ? 40 : this.state.status === 'running' ? 8 : 4
@@ -130,7 +135,8 @@ export class CellView implements Component {
       lines.push(t.fg('#3a3a3a', ' │ ') + t.dim(`… +${code.length - codeLimit} lines`))
     }
 
-    const output = this.state.number === 0 && !this.expanded && !this.state.error ? '' : this.state.output.replace(/\n+$/, '')
+    const output =
+      this.state.number === 0 && !this.expanded && !this.state.error ? '' : this.state.output.replace(/\n+$/, '')
     if (output) {
       const outLines = output.split('\n')
       const limit = this.expanded ? 60 : this.state.status === 'running' ? 8 : 6

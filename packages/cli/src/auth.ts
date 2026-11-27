@@ -38,19 +38,21 @@ export class JsonAuthStore implements CredentialStore {
   private write(file: AuthFile): void {
     mkdirSync(dirname(this.ownPath), { recursive: true })
     const temp = `${this.ownPath}.${process.pid}.tmp`
-    writeFileSync(temp, JSON.stringify(file, null, 2) + '\n', { mode: 0o600 })
+    writeFileSync(temp, `${JSON.stringify(file, null, 2)}\n`, { mode: 0o600 })
     renameSync(temp, this.ownPath)
   }
 
-  async read(providerId: string): Promise<Credential | undefined> {
-    return this.merged()[providerId]
+  read(providerId: string): Promise<Credential | undefined> {
+    return Promise.resolve(this.merged()[providerId])
   }
 
-  async list(): Promise<readonly CredentialInfo[]> {
-    return Object.entries(this.merged()).map(([providerId, credential]) => ({
-      providerId,
-      type: credential.type,
-    }))
+  list(): Promise<readonly CredentialInfo[]> {
+    return Promise.resolve(
+      Object.entries(this.merged()).map(([providerId, credential]) => ({
+        providerId,
+        type: credential.type,
+      })),
+    )
   }
 
   async modify(
@@ -74,12 +76,13 @@ export class JsonAuthStore implements CredentialStore {
     return next
   }
 
-  async delete(providerId: string): Promise<void> {
+  delete(providerId: string): Promise<void> {
     const file = readJson(this.ownPath)
     if (providerId in file) {
       delete file[providerId]
       this.write(file)
     }
+    return Promise.resolve()
   }
 }
 

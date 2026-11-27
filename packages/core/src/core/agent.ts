@@ -49,7 +49,7 @@ export class Memory {
   }
 
   snapshot(): CellRecord[] {
-    return this.history.map(record => ({ ...record }))
+    return this.history.map((record) => ({ ...record }))
   }
 }
 
@@ -172,7 +172,7 @@ Repair the failure and continue the program.
         logger: cellLogger,
         summary,
         signal,
-        onOutput: text => {
+        onOutput: (text) => {
           current.output += text
           emit?.({ type: 'cell_output', number: memory.cellCount, text })
         },
@@ -202,8 +202,10 @@ Repair the failure and continue the program.
 
       if (result.error === null) {
         failures = 0
-        code = slot.code!
-        summary = slot.summary!
+        const nextCode = slot.code
+        if (nextCode === null) throw new Error('internal: a successful cell did not submit the next cell')
+        code = nextCode
+        summary = slot.summary ?? ''
         continue
       }
 
@@ -231,7 +233,7 @@ Repair the failure and continue the program.
         null,
         2,
       )
-      code = `response = await call_me(${JSON.stringify(Agent.REPAIR + '\n\n' + message)})\nprint(response.output_text)`
+      code = `response = await call_me(${JSON.stringify(`${Agent.REPAIR}\n\n${message}`)})\nprint(response.output_text)`
       summary = result.error.includes(STOPPED) ? 'Wait for the user after a stop.' : 'Repair the failed cell.'
     }
   }

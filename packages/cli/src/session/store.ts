@@ -46,7 +46,7 @@ export class SessionStore {
   append(event: SessionEvent): void {
     if (this.closed) return
     try {
-      appendFileSync(this.path, JSON.stringify(event) + '\n')
+      appendFileSync(this.path, `${JSON.stringify(event)}\n`)
     } catch {
       // Losing a log line must not lose the session.
     }

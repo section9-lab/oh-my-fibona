@@ -236,7 +236,7 @@ for (const [name, wrap] of [['call_me', fresh => afterStop(stoppable(fresh))], [
 `.trim()
 
 /** Wakes the mind for the first time. */
-export const START = String.raw`
+export const START = `
 await call_me([...build_context(), { role: 'user', content: "Start the user's task and submit the next JavaScript cell." }])
 `.trim()
 

@@ -1,0 +1,21 @@
+# Git hooks. Install with `npm install` (prepare) or `npm run hooks`.
+# Skip once with LEFTHOOK=0 git push ...
+min_version: 2.0.0
+
+pre-commit:
+  commands:
+    biome:
+      glob: '**/*.{ts,tsx,js,mjs,json}'
+      run: ./node_modules/.bin/biome check --write --staged --no-errors-on-unmatched --files-ignore-unknown=true
+      stage_fixed: true
+    eslint:
+      glob: '**/*.{ts,tsx}'
+      run: ./node_modules/.bin/eslint --fix --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+
+pre-push:
+  commands:
+    tag-ci:
+      # Reads git's pre-push ref list from stdin; runs CI only when a v* tag is pushed.
+      run: node scripts/pre-push.mjs
+      use_stdin: true

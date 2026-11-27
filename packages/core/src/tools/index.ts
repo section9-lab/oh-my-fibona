@@ -7,7 +7,7 @@
  */
 
 import { spawn } from 'node:child_process'
-import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 
 export interface ToolOptions {
@@ -46,10 +46,7 @@ export function createTools(options: ToolOptions): Record<string, unknown> {
   const cwd = options.cwd
   const max = options.maxOutputChars ?? MAX_OUTPUT
 
-  const read = async (
-    path: string,
-    opts: { offset?: number; limit?: number } = {},
-  ): Promise<string> => {
+  const read = async (path: string, opts: { offset?: number; limit?: number } = {}): Promise<string> => {
     const text = await readFile(absolute(cwd, path), 'utf8')
     if (opts.offset === undefined && opts.limit === undefined) return truncate(text, max)
     const lines = text.split('\n')
@@ -106,21 +103,21 @@ export function createTools(options: ToolOptions): Record<string, unknown> {
           }, opts.timeoutMs)
         : undefined
 
-      child.stdout?.on('data', chunk => {
+      child.stdout?.on('data', (chunk) => {
         const text = String(chunk)
         if (stdout.length < limit * 2) stdout += text
         options.onOutput?.(text)
       })
-      child.stderr?.on('data', chunk => {
+      child.stderr?.on('data', (chunk) => {
         const text = String(chunk)
         if (stderr.length < limit * 2) stderr += text
         options.onOutput?.(text)
       })
-      child.on('error', error => {
+      child.on('error', (error) => {
         if (timer) clearTimeout(timer)
         reject(error)
       })
-      child.on('close', code => {
+      child.on('close', (code) => {
         if (timer) clearTimeout(timer)
         resolvePromise({
           stdout: truncate(stdout, limit),
@@ -149,7 +146,7 @@ export function createTools(options: ToolOptions): Record<string, unknown> {
     return out.sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name) : a.type === 'directory' ? -1 : 1))
   }
 
-  const sleep = (ms: number) => new Promise<void>(resolvePromise => setTimeout(resolvePromise, ms))
+  const sleep = (ms: number) => new Promise<void>((resolvePromise) => setTimeout(resolvePromise, ms))
 
   return { read, write, edit, bash, ls, sleep, cwd }
 }

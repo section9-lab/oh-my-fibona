@@ -1,15 +1,14 @@
 /** Small platform-neutral helpers. */
 
-import type { LogSink, Logger } from './types.js'
+import type { Logger, LogSink } from './types.js'
 
 /** `uuid4().hex`-style id. These are ids, not secrets. */
-export const uuid = (): string =>
-  Array.from({ length: 32 }, () => ((Math.random() * 16) | 0).toString(16)).join('')
+export const uuid = (): string => Array.from({ length: 32 }, () => ((Math.random() * 16) | 0).toString(16)).join('')
 
 /** One run id; each cell gets a logger stamping the run and its cell number. */
 export function runLogger(sink?: LogSink): (cell: number) => Logger {
   const runId = uuid()
-  return cell =>
+  return (cell) =>
     sink &&
     ((event, data) => {
       sink({ time: new Date().toISOString(), run_id: runId, cell, event, ...data })
@@ -39,8 +38,13 @@ export function formatValue(value: unknown): string {
 /** Provider failures the agent cannot repair by asking again. */
 export function isFatalModelError(error: unknown): boolean {
   const message = String((error as { message?: unknown })?.message ?? error)
-  const status = (error as { status?: unknown; statusCode?: unknown })
-  const code = typeof status.statusCode === 'number' ? status.statusCode : typeof status.status === 'number' ? status.status : undefined
+  const status = error as { status?: unknown; statusCode?: unknown }
+  const code =
+    typeof status.statusCode === 'number'
+      ? status.statusCode
+      : typeof status.status === 'number'
+        ? status.status
+        : undefined
   if (code !== undefined) return code === 401 || code === 403
   return /\b(401|403)\b|unauthori[sz]ed|invalid api key|authentication/i.test(message)
 }

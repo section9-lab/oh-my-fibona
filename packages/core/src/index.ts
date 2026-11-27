@@ -12,15 +12,15 @@
  * a test with a faux provider, or another host without changes.
  */
 
-export { Agent, Memory, Slot } from './core/agent.js'
 export type { AgentOptions, RunEvent, RunOptions } from './core/agent.js'
-export { SessionEnv, Quit, STOPPED } from './core/env.js'
+export { Agent, Memory, Slot } from './core/agent.js'
 export type { ReadInput, SessionEnvOptions, Write } from './core/env.js'
-export { Mind, SET_NEXT_CELL, REASONING_EFFORTS, assistantText, reasoningEffortFor } from './core/mind.js'
-export type { CompatResponse, MindOptions, ReasoningEffort, WakeHost } from './core/mind.js'
-export { BOOTSTRAP, CONTEXT, INSTRUCTIONS, START, STOP, buildBootstrap } from './core/instructions.js'
+export { Quit, SessionEnv, STOPPED } from './core/env.js'
+export { BOOTSTRAP, buildBootstrap, CONTEXT, INSTRUCTIONS, START, STOP } from './core/instructions.js'
 export { toMessages } from './core/messages.js'
-export type { CellRecord, CellResult, LogSink, Logger, ModelObserver, Signal, Submit } from './core/types.js'
+export type { CompatResponse, MindOptions, ReasoningEffort, WakeHost } from './core/mind.js'
+export { assistantText, Mind, REASONING_EFFORTS, reasoningEffortFor, SET_NEXT_CELL } from './core/mind.js'
+export type { CellRecord, CellResult, Logger, LogSink, ModelObserver, Signal, Submit } from './core/types.js'
 export { formatError, formatValue, isFatalModelError, runLogger, uuid } from './core/utils.js'
-export { createTools } from './tools/index.js'
 export type { BashResult, ListEntry, ToolOptions } from './tools/index.js'
+export { createTools } from './tools/index.js'

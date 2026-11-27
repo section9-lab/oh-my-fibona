@@ -12,8 +12,16 @@ function workspace() {
   return createTools({ cwd: dir }) as {
     read: (path: string, opts?: { offset?: number; limit?: number }) => Promise<string>
     write: (path: string, content: string) => Promise<{ path: string; bytes: number }>
-    edit: (path: string, oldText: string, newText: string, opts?: { replaceAll?: boolean }) => Promise<{ replacements: number }>
-    bash: (command: string, opts?: { timeoutMs?: number }) => Promise<{ stdout: string; stderr: string; exitCode: number | null }>
+    edit: (
+      path: string,
+      oldText: string,
+      newText: string,
+      opts?: { replaceAll?: boolean },
+    ) => Promise<{ replacements: number }>
+    bash: (
+      command: string,
+      opts?: { timeoutMs?: number },
+    ) => Promise<{ stdout: string; stderr: string; exitCode: number | null }>
     ls: (path?: string) => Promise<Array<{ name: string; type: string }>>
   }
 }
@@ -33,10 +41,12 @@ describe('tools', () => {
   test('edit replaces exactly one occurrence', async () => {
     const tools = workspace()
     await tools.write('x.txt', 'one two two')
-    await expect(tools.edit('x.txt', 'two', 'three')).rejects.toThrow('occurs 2 times')
+    const ambiguous = await tools.edit('x.txt', 'two', 'three').catch((error: unknown) => error)
+    expect(String(ambiguous)).toContain('occurs 2 times')
     expect((await tools.edit('x.txt', 'one', 'zero')).replacements).toBe(1)
     expect(await tools.read('x.txt')).toBe('zero two two')
-    await expect(tools.edit('x.txt', 'missing', 'x')).rejects.toThrow('not found')
+    const missing = await tools.edit('x.txt', 'missing', 'x').catch((error: unknown) => error)
+    expect(String(missing)).toContain('not found')
   })
 
   test('bash captures stdout, stderr and exit code', async () => {
