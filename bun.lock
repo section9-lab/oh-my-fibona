@@ -18,7 +18,7 @@
     },
     "packages/cli": {
       "name": "oh-my-fibona",
-      "version": "0.0.4",
+      "version": "0.0.5",
       "bin": {
         "fibona": "./dist/cli.js",
         "omf": "./dist/cli.js",
@@ -28,12 +28,12 @@
         "@earendil-works/pi-tui": "^1.6.1",
       },
       "devDependencies": {
-        "@oh-my-fibona/core": "0.0.4",
+        "@oh-my-fibona/core": "0.0.5",
       },
     },
     "packages/core": {
       "name": "@oh-my-fibona/core",
-      "version": "0.0.4",
+      "version": "0.0.5",
       "dependencies": {
         "@earendil-works/pi-ai": "^1.6.1",
       },

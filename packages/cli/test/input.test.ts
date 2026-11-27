@@ -25,3 +25,20 @@ describe('asCommand', () => {
     expect(asCommand('')).toBeUndefined()
   })
 })
+
+import { CombinedAutocompleteProvider } from '@earendil-works/pi-tui'
+import { AtFileAutocomplete } from '../src/ui/completion.js'
+
+describe('completion wrapper', () => {
+  test('slash commands keep their leading slash', async () => {
+    const combined = new CombinedAutocompleteProvider([{ name: 'quit', description: 'exit' }], '/tmp')
+    const provider = new AtFileAutocomplete('/tmp', combined)
+    const suggestions = await provider.getSuggestions(['/qui'], 0, 4, {
+      signal: new AbortController().signal,
+    })
+    const item = suggestions?.items[0]
+    if (!suggestions || !item) return
+    const applied = provider.applyCompletion(['/qui'], 0, 4, item, suggestions.prefix)
+    expect(applied.lines[0]).toBe('/quit ')
+  })
+})

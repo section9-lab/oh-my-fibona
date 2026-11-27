@@ -115,6 +115,12 @@ export class AtFileAutocomplete implements AutocompleteProvider {
     item: AutocompleteItem,
     prefix: string,
   ): { lines: string[]; cursorLine: number; cursorCol: number } {
+    // Slash commands and plain paths carry their own apply rules (the slash
+    // command completion re-adds the leading "/" and a space). Only "@" tokens
+    // belong to this wrapper.
+    if (!prefix.startsWith('@')) {
+      return this.fallback.applyCompletion(lines, cursorLine, cursorCol, item, prefix)
+    }
     const line = lines[cursorLine] ?? ''
     const before = line.slice(0, cursorCol - prefix.length)
     const after = line.slice(cursorCol)
