@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Local CI before a tag push.
+ * Local CI before a tag push (lefthook pre-push script).
  *
  * Git hands `pre-push` one line per ref: <local ref> <local sha> <remote ref> <remote sha>.
  * When any of them is a `refs/tags/v*` tag, run the same checks as CI plus a

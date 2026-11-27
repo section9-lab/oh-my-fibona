@@ -14,8 +14,9 @@ pre-commit:
       stage_fixed: true
 
 pre-push:
-  commands:
-    tag-ci:
-      # Reads git's pre-push ref list from stdin; runs CI only when a v* tag is pushed.
-      run: node scripts/pre-push.mjs
+  # A script, not a command: lefthook skips pre-push *commands* when no push
+  # files match, and a tag-only push has no files. Scripts always run.
+  scripts:
+    'tag-ci.mjs':
+      runner: node
       use_stdin: true
