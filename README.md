@@ -27,13 +27,13 @@ you ──▶ cell runs ──▶ await call_me(...) ──▶ model submits nex
 Requires **Node >= 22.19** or **Bun >= 1.2**.
 
 Packages are published as **GitHub Release assets**, not to the npm registry.
-Install straight from the release URL (replace `v0.1.0` with the tag you want):
+Install straight from the release URL (replace `v0.0.1` with the tag you want):
 
 ```bash
-npm install -g https://github.com/section9-lab/oh-my-fibona/releases/download/v0.1.0/oh-my-fibona-0.1.0.tgz
+npm install -g https://github.com/section9-lab/oh-my-fibona/releases/download/v0.0.1/oh-my-fibona-0.0.1.tgz
 
 # or
-bun add -g https://github.com/section9-lab/oh-my-fibona/releases/download/v0.1.0/oh-my-fibona-0.1.0.tgz
+bun add -g https://github.com/section9-lab/oh-my-fibona/releases/download/v0.0.1/oh-my-fibona-0.0.1.tgz
 ```
 
 The CLI tarball bundles the Fibona core; only `pi-ai` and `pi-tui` come from npm.
@@ -41,7 +41,7 @@ The CLI tarball bundles the Fibona core; only `pi-ai` and `pi-tui` come from npm
 The library is a separate asset:
 
 ```bash
-npm install https://github.com/section9-lab/oh-my-fibona/releases/download/v0.1.0/oh-my-fibona-core-0.1.0.tgz
+npm install https://github.com/section9-lab/oh-my-fibona/releases/download/v0.0.1/oh-my-fibona-core-0.0.1.tgz
 ```
 
 From source:
@@ -236,14 +236,14 @@ them to a GitHub Release. There is no npm publish step.
 2. Commit, then tag and push:
 
 ```bash
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.0.1
+git push origin v0.0.1
 ```
 
 Dry-run the packing locally (no upload):
 
 ```bash
-node scripts/release.mjs v0.1.0   # writes release/
+node scripts/release.mjs v0.0.1   # writes release/
 ```
 
 The tag must match both package versions; the script stops otherwise.
