@@ -1,0 +1,23 @@
+oh-my-fibona
+Copyright (c) 2026 section9-lab
+
+This product includes software developed by third parties:
+
+Fibona Agent
+  https://github.com/FibonaAI/fibona-agent
+  Copyright (c) FibonaAI Team
+  MIT License
+  The cell loop (Agent, Mind, SessionEnv, bootstrap instructions, message
+  semantics) in packages/core is a port of fibona-agent's JavaScript core
+  (js/src/agent.ts, js/src/env.ts, js/src/bootstrap.ts, js/src/utils.ts),
+  adapted to run on pi-ai and to isolate each session's globals.
+
+pi
+  https://github.com/earendil-works/pi
+  Copyright (c) Earendil Works
+  MIT License
+  packages/cli renders with @earendil-works/pi-tui and talks to providers
+  through @earendil-works/pi-ai. pi-agent-core and pi-coding-agent are not
+  vendored and their session/loop layer is not used.
+
+This project is not affiliated with FibonaAI or Earendil Works.

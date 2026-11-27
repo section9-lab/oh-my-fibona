@@ -1,0 +1,38 @@
+{
+  "name": "oh-my-fibona",
+  "version": "0.1.0",
+  "description": "Fibona in your terminal, built on pi-tui and pi-ai.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "fibona": "./dist/cli.js",
+    "omf": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "README.md",
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@earendil-works/pi-ai": "^1.6.1",
+    "@earendil-works/pi-tui": "^1.6.1",
+    "@oh-my-fibona/core": "0.1.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/section9-lab/oh-my-fibona.git",
+    "directory": "packages/cli"
+  }
+}
