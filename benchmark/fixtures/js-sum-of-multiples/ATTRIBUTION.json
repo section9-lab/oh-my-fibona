@@ -1,0 +1,16 @@
+{
+  "source": "Exercism javascript/sum-of-multiples",
+  "source_url": "https://projecteuler.net/problem=1",
+  "authors": ["matthewmorgan"],
+  "contributors": [
+    "ankorGH",
+    "hayashi-ay",
+    "ovidiu141",
+    "rchavarria",
+    "ryanplusplus",
+    "SleeplessByte",
+    "smb26",
+    "xarxziux"
+  ],
+  "license": "MIT (Exercism)"
+}

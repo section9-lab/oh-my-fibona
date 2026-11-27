@@ -1,0 +1,8 @@
+{
+  "name": "@benchmark/js-phone-number",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "bun test"
+  }
+}

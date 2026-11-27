@@ -1,0 +1,8 @@
+{
+  "name": "@benchmark/js-triangle",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "bun test"
+  }
+}

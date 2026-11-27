@@ -1,0 +1,8 @@
+{
+  "name": "@benchmark/js-meetup",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "bun test"
+  }
+}
