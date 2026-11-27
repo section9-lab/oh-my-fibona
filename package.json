@@ -13,7 +13,7 @@
   },
   "scripts": {
     "build": "npm run build -w @oh-my-fibona/core && npm run build -w oh-my-fibona",
-    "typecheck": "npm run typecheck -w @oh-my-fibona/core && npm run typecheck -w oh-my-fibona",
+    "typecheck": "npm run build -w @oh-my-fibona/core && npm run typecheck -w @oh-my-fibona/core && npm run typecheck -w oh-my-fibona",
     "test": "bun test packages",
     "dev": "bun run packages/cli/src/cli.ts"
   },

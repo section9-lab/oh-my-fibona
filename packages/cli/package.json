@@ -8,12 +8,6 @@
     "fibona": "./dist/cli.js",
     "omf": "./dist/cli.js"
   },
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    }
-  },
   "files": [
     "README.md",
     "dist"
@@ -22,17 +16,20 @@
     "node": ">=22.19.0"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "build": "rm -rf dist && tsc -p tsconfig.json --emitDeclarationOnly && bun build src/cli.ts --target=node --format=esm --outfile=dist/cli.js --external '@earendil-works/*'",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "prepack": "npm run build"
   },
   "dependencies": {
     "@earendil-works/pi-ai": "^1.6.1",
-    "@earendil-works/pi-tui": "^1.6.1",
-    "@oh-my-fibona/core": "0.1.0"
+    "@earendil-works/pi-tui": "^1.6.1"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/section9-lab/oh-my-fibona.git",
     "directory": "packages/cli"
+  },
+  "devDependencies": {
+    "@oh-my-fibona/core": "0.1.0"
   }
 }
