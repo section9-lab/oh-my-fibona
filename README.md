@@ -40,7 +40,7 @@ bun add -g https://github.com/section9-lab/oh-my-fibona/releases/latest/download
 To pin a version, use the versioned asset instead:
 
 ```bash
-npm install -g https://github.com/section9-lab/oh-my-fibona/releases/download/v0.0.3/oh-my-fibona-0.0.3.tgz
+npm install -g https://github.com/section9-lab/oh-my-fibona/releases/download/v0.0.4/oh-my-fibona-0.0.4.tgz
 ```
 
 The CLI tarball bundles the Fibona core; only `pi-ai` and `pi-tui` come from npm.
@@ -271,14 +271,14 @@ never needs an edit per release.
 2. Commit, then tag and push:
 
 ```bash
-git tag v0.0.3
-git push origin v0.0.3
+git tag v0.0.4
+git push origin v0.0.4
 ```
 
 Dry-run the packing locally (no upload):
 
 ```bash
-node scripts/release.mjs v0.0.3   # writes release/
+node scripts/release.mjs v0.0.4   # writes release/
 ```
 
 The tag must match both package versions; the script stops otherwise.

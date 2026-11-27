@@ -26,6 +26,7 @@ import type { ModelObserver, ReasoningEffort } from '@oh-my-fibona/core'
 import { Agent, buildBootstrap, createTools, formatError, INSTRUCTIONS, Mind, SessionEnv } from '@oh-my-fibona/core'
 import type { FibonaConfig } from '../config.js'
 import { loadConfig, saveConfig } from '../config.js'
+import { asCommand } from '../input.js'
 import type { Catalog } from '../models.js'
 import { groupByProvider, modelLabel, modelName } from '../models.js'
 import { readProjectBootstrap, SessionStore } from '../session/store.js'
@@ -253,12 +254,14 @@ export class FibonaApp {
   // ---------------------------------------------------------------- input
 
   private async submit(raw: string): Promise<void> {
-    const text = raw.trim()
-    if (!text || this.exiting) return
-    if (text.startsWith('/')) {
-      this.command(text)
+    if (this.exiting) return
+    const command = asCommand(raw)
+    if (command) {
+      this.command(command)
       return
     }
+    const text = raw.trim()
+    if (!text) return
 
     this.session?.append({ type: 'user', text })
 
@@ -479,7 +482,7 @@ export class FibonaApp {
 
   private command(line: string): void {
     const [first = '', ...rest] = line.slice(1).split(/\s+/)
-    const name = first
+    const name = first.toLowerCase()
     const arg = rest.join(' ').trim()
     switch (name) {
       case 'help':
