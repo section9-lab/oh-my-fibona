@@ -23,13 +23,15 @@ import {
   truncateToWidth,
 } from '@earendil-works/pi-tui'
 import type { ModelObserver, ReasoningEffort } from '@oh-my-fibona/core'
-import { Agent, buildBootstrap, formatError, INSTRUCTIONS, Mind, SessionEnv } from '@oh-my-fibona/core'
+import { Agent, buildBootstrap, formatError, Mind, SessionEnv } from '@oh-my-fibona/core'
 import type { FibonaConfig } from '../config.js'
 import { loadConfig, saveConfig } from '../config.js'
 import { asCommand } from '../input.js'
 import type { Catalog } from '../models.js'
 import { groupByProvider, modelLabel, modelName } from '../models.js'
+import { bindCellModules, createNodeModuleHost } from '../modules.js'
 import { readProjectBootstrap, SessionStore } from '../session/store.js'
+import { TERMINAL_INSTRUCTIONS } from '../terminal.js'
 import { cachedLatestRelease, compareVersions } from '../update.js'
 import { LogoView } from './banner.js'
 import { AtFileAutocomplete, findExecutable } from './completion.js'
@@ -366,7 +368,7 @@ export class FibonaApp {
     const mind = new Mind({
       models: this.catalog.models,
       model,
-      instructions: INSTRUCTIONS,
+      instructions: TERMINAL_INSTRUCTIONS,
       lowestReasoningEffort: this.lowestReasoning,
       reasoningEffort: this.reasoning,
       sessionId: session.id,
@@ -377,6 +379,7 @@ export class FibonaApp {
       stderr: () => {},
       readInput: (prompt = '') => this.readInput(prompt),
     })
+    bindCellModules(env, createNodeModuleHost({ cwd }))
     env.bind({ task })
 
     const observer: ModelObserver = {

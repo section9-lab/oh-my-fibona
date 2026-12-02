@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { createInterface } from 'node:readline/promises'
 import type { Api, Model } from '@earendil-works/pi-ai'
 import type { ModelObserver, ReasoningEffort } from '@oh-my-fibona/core'
-import { Agent, buildBootstrap, formatError, INSTRUCTIONS, Mind, SessionEnv } from '@oh-my-fibona/core'
+import { Agent, buildBootstrap, formatError, Mind, SessionEnv } from '@oh-my-fibona/core'
 import type { FibonaConfig } from './config.js'
 import { loadConfig, modelPreference } from './config.js'
 import {
@@ -19,7 +19,9 @@ import {
   pickDefaultModel,
   resolveModelSpec,
 } from './models.js'
+import { bindCellModules, createNodeModuleHost } from './modules.js'
 import { readProjectBootstrap, SessionStore } from './session/store.js'
+import { TERMINAL_INSTRUCTIONS } from './terminal.js'
 import { FibonaApp } from './ui/app.js'
 import type { PackageManager } from './update.js'
 import { runUpdate } from './update.js'
@@ -316,6 +318,7 @@ async function runPrint(
     stderr: (text) => process.stderr.write(text),
     readInput: (prompt) => rl.question(prompt ? `${prompt}\n` : ''),
   })
+  bindCellModules(env, createNodeModuleHost({ cwd }))
   const observer: ModelObserver = {
     onUsage: (usage) => {
       session.append({ type: 'usage', ...usage })
@@ -324,7 +327,7 @@ async function runPrint(
   const mind = new Mind({
     models: catalog.models,
     model,
-    instructions: INSTRUCTIONS,
+    instructions: TERMINAL_INSTRUCTIONS,
     lowestReasoningEffort: lowest,
     reasoningEffort: reasoning,
     sessionId: session.id,
@@ -341,7 +344,7 @@ async function runPrint(
     process.exit(2)
   }
   session.append({ type: 'task', text: task })
-  env.bind({ task })
+  env.bind({ task, HEADLESS: true })
   if (options.verbose) process.stderr.write(`model ${modelLabel(model)} · reasoning ${reasoning} · ${cwd}\n`)
 
   try {
